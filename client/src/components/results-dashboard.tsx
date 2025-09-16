@@ -39,8 +39,23 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
     return '전문가 상담이 시급합니다';
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | undefined | null) => {
+    if (amount == null || isNaN(amount)) {
+      return '0원';
+    }
     return amount.toLocaleString('ko-KR') + '원';
+  };
+
+  const premiumRangeToNumber = (premiumRange: string): number => {
+    switch (premiumRange) {
+      case 'under-50k': return 35000;
+      case '50k-100k': return 75000;
+      case '100k-150k': return 125000;
+      case '150k-200k': return 175000;
+      case '200k-300k': return 250000;
+      case 'over-300k': return 350000;
+      default: return 0;
+    }
   };
 
   const insuranceTypeLabels: Record<string, string> = {
@@ -71,14 +86,14 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
             </div>
             <div className="text-2xl font-bold mb-2">보험 최적화 점수</div>
             <div className="text-muted-foreground mb-6" data-testid="text-score-label">
-              {getScoreLabel(analysisResult.score)}
+              {getScoreLabel(analysisResult?.score || 0)}
             </div>
             <div className="flex justify-center gap-2">
               {[1,2,3,4,5].map(i => (
                 <div 
                   key={i}
                   className={`w-3 h-3 rounded-full ${
-                    i <= Math.ceil(analysisResult.score / 20) ? 'bg-primary' : 'bg-muted'
+                    i <= Math.ceil((analysisResult?.score || 0) / 20) ? 'bg-primary' : 'bg-muted'
                   }`}
                 />
               ))}
@@ -99,25 +114,25 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
                 <div>
                   <div className="font-medium">내 보험료</div>
                   <div className="text-2xl font-bold text-primary" data-testid="text-my-premium">
-                    월 {formatCurrency(surveyData.premium)}
+                    월 {formatCurrency(premiumRangeToNumber(surveyData?.premiumRange || ''))}
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-sm text-muted-foreground">동연령 평균</div>
                   <div className="text-lg font-semibold" data-testid="text-peer-average">
-                    월 {formatCurrency(analysisResult.peerAverage)}
+                    월 {formatCurrency(analysisResult?.peerAverage)}
                   </div>
                 </div>
               </div>
               
-              <div className={`p-4 rounded-xl ${analysisResult.difference > 0 ? 'bg-accent/10' : 'bg-green-50'}`}>
+              <div className={`p-4 rounded-xl ${(analysisResult?.difference || 0) > 0 ? 'bg-accent/10' : 'bg-green-50'}`}>
                 <div className="text-center">
-                  <i className={`text-2xl mb-2 ${analysisResult.difference > 0 ? 'fas fa-exclamation-triangle text-accent' : 'fas fa-check-circle text-green-500'}`}></i>
+                  <i className={`text-2xl mb-2 ${(analysisResult?.difference || 0) > 0 ? 'fas fa-exclamation-triangle text-accent' : 'fas fa-check-circle text-green-500'}`}></i>
                   <div className="font-medium" data-testid="text-premium-difference">
-                    평균보다 {Math.abs(analysisResult.difference).toLocaleString('ko-KR')}원 {analysisResult.difference > 0 ? '높음' : '낮음'}
+                    평균보다 {Math.abs(analysisResult?.difference || 0).toLocaleString('ko-KR')}원 {(analysisResult?.difference || 0) > 0 ? '높음' : '낮음'}
                   </div>
                   <div className="text-sm text-muted-foreground mt-1">
-                    {analysisResult.difference > 0 ? '하지만 보장 범위가 더 넓어요!' : '경제적인 보험료네요!'}
+                    {(analysisResult?.difference || 0) > 0 ? '하지만 보장 범위가 더 넓어요!' : '경제적인 보험료네요!'}
                   </div>
                 </div>
               </div>
@@ -133,7 +148,7 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
             
             <div className="space-y-4">
               {Object.entries(insuranceTypeLabels).map(([key, label]) => {
-                const isSubscribed = surveyData.insuranceTypes.includes(key);
+                const isSubscribed = surveyData?.insuranceTypes?.includes(key) || false;
                 return (
                   <div key={key} className={`flex items-center justify-between p-3 rounded-xl ${
                     isSubscribed ? 'bg-green-50' : key === 'health' ? 'bg-red-50' : 'bg-yellow-50'
@@ -221,7 +236,7 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
       <ConsultationModal 
         isOpen={showConsultationModal}
         onClose={() => setShowConsultationModal(false)}
-        surveyResponseId={analysisResult.surveyResponseId}
+        surveyResponseId={analysisResult?.surveyResponseId}
       />
     </div>
   );
