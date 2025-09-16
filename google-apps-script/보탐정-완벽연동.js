@@ -92,10 +92,8 @@ function setupInitialSheet() {
         .setFontColor('#FFFFFF');
     }
     
-    // 자동 필터 설정
-    surveySheet.getRange(1, 1, 1, surveyHeaders.length).autoFilter();
-    analysisSheet.getRange(1, 1, 1, analysisHeaders.length).autoFilter();
-    phoneSheet.getRange(1, 1, 1, phoneHeaders.length).autoFilter();
+    // 자동 필터는 나중에 데이터가 추가되면 수동으로 설정
+    // (초기 설정에서는 헤더만 있으므로 필터 생성하지 않음)
     
     // 컬럼 너비 자동 조정
     surveySheet.autoResizeColumns(1, surveyHeaders.length);
