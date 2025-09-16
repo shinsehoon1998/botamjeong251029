@@ -28,8 +28,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertSurveyResponseSchema.parse(req.body);
       
-      // Create survey response
-      const surveyResponse = await storage.createSurveyResponse(validatedData);
+      // Create survey response with premium conversion
+      const premium = premiumRangeToNumber(validatedData.premiumRange);
+      const surveyResponse = await storage.createSurveyResponse({
+        ...validatedData,
+        premium
+      });
       
       // Calculate analysis
       const ageGroup = calculateAgeGroup(validatedData.birthDate);

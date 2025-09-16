@@ -87,8 +87,7 @@ const questions = [
     options: [
       { value: 'morning', label: '오전', icon: '🌅', description: '9시-12시' },
       { value: 'afternoon', label: '오후', icon: '☀️', description: '12시-18시' },
-      { value: 'evening', label: '저녁', icon: '🌙', description: '18시-21시' },
-      { value: 'no-consultation', label: '상담 원하지 않음', icon: '❌', description: '' }
+      { value: 'evening', label: '저녁', icon: '🌙', description: '18시-21시' }
     ]
   }
 ];
@@ -129,6 +128,17 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       ...prev,
       [questionId]: value
     }));
+
+    // Auto-advance for radio button questions (except last question)
+    const question = questions[currentQuestion];
+    if (question.type === 'radio' && currentQuestion < questions.length - 1) {
+      // Small delay to show selection, then advance
+      setTimeout(() => {
+        if (currentQuestion < questions.length - 1) {
+          setCurrentQuestion(prev => prev + 1);
+        }
+      }, 800);
+    }
   };
 
   const validateCurrentQuestion = () => {

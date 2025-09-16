@@ -14,6 +14,7 @@ export const surveyResponses = pgTable("survey_responses", {
   hospitalVisits: text("hospital_visits").notNull(), // 3년 이내 병원/약국 방문 여부
   gender: text("gender").notNull(),
   region: text("region").notNull(),
+  premium: integer("premium").notNull(), // 숫자 보험료 값
   premiumRange: text("premium_range").notNull(), // 버튼 선택으로 변경
   birthDate: text("birth_date").notNull(),
   insuranceTypes: jsonb("insurance_types").notNull(),
