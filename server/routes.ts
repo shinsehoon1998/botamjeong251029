@@ -41,13 +41,22 @@ async function sendToGoogleSheets(action: string, payload: any) {
 
     console.log(`📥 응답 상태: ${response.status} (${response.statusText})`);
 
+    const responseText = await response.text();
+    console.log('🔍 전체 응답 내용:', responseText);
+
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('❌ 응답 내용:', errorText);
-      throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
+      console.error('❌ 응답 내용 (오류):', responseText);
+      throw new Error(`HTTP error! status: ${response.status}, body: ${responseText}`);
     }
 
-    const result = await response.json();
+    let result;
+    try {
+      result = JSON.parse(responseText);
+    } catch (parseError) {
+      const error = parseError as Error;
+      console.error('❌ JSON 파싱 실패. 원본 응답:', responseText);
+      throw new Error(`JSON parse error: ${error.message}. Response: ${responseText.substring(0, 500)}...`);
+    }
     console.log(`✅ 구글 시트 전송 성공 (${action}):`, result);
     return result;
 
