@@ -129,13 +129,25 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       [questionId]: value
     }));
 
-    // Auto-advance for applicable question types (except last question)
+    // Auto-advance for applicable question types (except last question and certain types)
     const question = questions[currentQuestion];
     const autoAdvanceTypes = ['radio', 'select', 'premium-buttons'];
+    const excludeTypes = ['date', 'checkbox', 'contact']; // Explicitly exclude these types
     
-    if (autoAdvanceTypes.includes(question.type) && currentQuestion < questions.length - 1) {
+    // Only auto-advance if:
+    // 1. Question type supports auto-advance
+    // 2. Not an excluded type
+    // 3. Not the last question
+    // 4. Value is properly selected (not empty)
+    if (
+      autoAdvanceTypes.includes(question.type) && 
+      !excludeTypes.includes(question.type) &&
+      currentQuestion < questions.length - 1 &&
+      value && value !== ''
+    ) {
       // Small delay to show selection, then advance
       setTimeout(() => {
+        // Double-check we're still not on the last question
         if (currentQuestion < questions.length - 1) {
           setCurrentQuestion(prev => prev + 1);
         }
