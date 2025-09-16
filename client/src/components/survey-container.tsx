@@ -442,22 +442,32 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
         {/* Progress Header */}
         <div className="bg-card p-6 rounded-2xl shadow-lg mb-6">
           <div className="flex justify-between items-center mb-4">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
+            <div className="flex items-center gap-3">
+              <span className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center">
                 <span className="text-sm font-bold text-primary">{currentQuestion + 1}</span>
               </span>
-              <span className="text-lg font-medium">{question.title}</span>
+              <span className="text-lg font-medium text-foreground">{question.title}</span>
             </div>
-            <span className="text-sm font-medium text-muted-foreground" data-testid="text-progress">
-              {Math.round(progress)}%
+            <span className="text-xs font-medium text-muted-foreground">
+              {currentQuestion + 1} / {questions.length}
             </span>
           </div>
-          <div className="w-full bg-muted rounded-full h-3">
+          {/* 개선된 진행률 바 */}
+          <div className="relative w-full bg-muted rounded-full h-8 overflow-hidden shadow-inner">
             <div 
-              className="bg-primary h-3 rounded-full transition-all duration-500" 
+              className="bg-gradient-to-r from-primary to-primary/90 h-full rounded-full transition-all duration-700 ease-out flex items-center justify-center relative" 
               style={{ width: `${progress}%` }}
               data-testid="progress-bar"
-            />
+            >
+              {/* 진행률 바 내부 효과 */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-white/20 rounded-full"></div>
+            </div>
+            {/* 퍼센티지 텍스트 오버레이 */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-sm font-bold text-foreground drop-shadow-sm" data-testid="text-progress">
+                {Math.round(progress)}%
+              </span>
+            </div>
           </div>
         </div>
 
