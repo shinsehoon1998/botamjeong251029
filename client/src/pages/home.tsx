@@ -20,23 +20,51 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      {/* Header */}
-      <header className="fixed top-0 w-full bg-card/95 backdrop-blur-sm shadow-lg z-50">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-2xl">
-                🕵️
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-primary">보탐정</h1>
-                <p className="text-sm text-muted-foreground">AI 보험 탐정 서비스</p>
-              </div>
+      {/* Header - 원본 스타일 */}
+      <header style={{
+        background: 'var(--white)',
+        boxShadow: '0 2px 10px rgba(0,0,0,0.05)',
+        position: 'fixed',
+        width: '100%',
+        top: 0,
+        zIndex: 1000
+      }}>
+        <div style={{
+          maxWidth: '1200px',
+          margin: '0 auto',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '1rem 2rem'
+        }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            fontSize: '1.5rem',
+            fontWeight: '800',
+            color: 'var(--primary-teal)'
+          }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              background: 'var(--light-teal)',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '1.5rem'
+            }}>
+              🕵️
             </div>
-            <div className="hidden md:flex items-center gap-6">
-              <span className="text-muted-foreground">숨은 보험금을 찾아드립니다</span>
-            </div>
+            <span>보탐정</span>
           </div>
+          <nav>
+            <span style={{
+              color: 'var(--gray-medium)',
+              fontSize: '0.9rem'
+            }}>AI 보험 탐정 서비스</span>
+          </nav>
         </div>
       </header>
 

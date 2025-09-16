@@ -4,52 +4,45 @@
 @tailwind utilities;
 
 :root {
-  --background: hsl(40, 20%, 96%);
-  --foreground: hsl(210, 20%, 20%);
+  /* 원본 보탐정 색상 팔레트 */
+  --primary-teal: #2A7F7E;
+  --light-teal: #5BA4A3;
+  --accent-yellow: #FFB84D;
+  --beige-bg: #F5E6D3;
+  --dark-text: #2C3E50;
+  --white: #FFFFFF;
+  --gray-light: #F8F9FA;
+  --gray-medium: #6C757D;
+
+  /* Tailwind 변수들을 원본 색상에 맞춰 조정 */
+  --background: hsl(36, 57%, 90%);
+  --foreground: hsl(210, 29%, 24%);
   --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(210, 20%, 20%);
+  --card-foreground: hsl(210, 29%, 24%);
   --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(210, 20%, 20%);
-  --primary: hsl(180, 48%, 32%);
+  --popover-foreground: hsl(210, 29%, 24%);
+  --primary: hsl(179, 50%, 33%);
   --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(40, 40%, 88%);
-  --secondary-foreground: hsl(210, 20%, 20%);
-  --muted: hsl(40, 15%, 94%);
-  --muted-foreground: hsl(210, 10%, 45%);
-  --accent: hsl(36, 77%, 65%);
-  --accent-foreground: hsl(210, 20%, 20%);
+  --secondary: hsl(36, 57%, 90%);
+  --secondary-foreground: hsl(210, 29%, 24%);
+  --muted: hsl(210, 17%, 98%);
+  --muted-foreground: hsl(210, 14%, 46%);
+  --accent: hsl(36, 100%, 65%);
+  --accent-foreground: hsl(210, 29%, 24%);
   --destructive: hsl(356, 90%, 54%);
   --destructive-foreground: hsl(0, 0%, 100%);
-  --border: hsl(40, 20%, 88%);
-  --input: hsl(40, 20%, 88%);
-  --ring: hsl(180, 48%, 32%);
-  --chart-1: hsl(180, 48%, 32%);
-  --chart-2: hsl(180, 35%, 45%);
-  --chart-3: hsl(36, 77%, 65%);
-  --chart-4: hsl(40, 40%, 88%);
-  --chart-5: hsl(210, 10%, 45%);
-  --sidebar: hsl(0, 0%, 100%);
-  --sidebar-foreground: hsl(210, 20%, 20%);
-  --sidebar-primary: hsl(180, 48%, 32%);
-  --sidebar-primary-foreground: hsl(0, 0%, 100%);
-  --sidebar-accent: hsl(40, 15%, 94%);
-  --sidebar-accent-foreground: hsl(180, 48%, 32%);
-  --sidebar-border: hsl(40, 20%, 88%);
-  --sidebar-ring: hsl(180, 48%, 32%);
-  --font-sans: 'Noto Sans KR', sans-serif;
+  --border: hsl(210, 17%, 98%);
+  --input: hsl(210, 17%, 98%);
+  --ring: hsl(179, 50%, 33%);
+  --chart-1: hsl(179, 50%, 33%);
+  --chart-2: hsl(179, 30%, 51%);
+  --chart-3: hsl(36, 100%, 65%);
+  --chart-4: hsl(36, 57%, 90%);
+  --chart-5: hsl(210, 14%, 46%);
+  --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
   --radius: 0.75rem;
-  --shadow-2xs: 0px 2px 0px 0px hsl(180, 48%, 32% / 0.00);
-  --shadow-xs: 0px 2px 0px 0px hsl(180, 48%, 32% / 0.00);
-  --shadow-sm: 0px 2px 0px 0px hsl(180, 48%, 32% / 0.00), 0px 1px 2px -1px hsl(180, 48%, 32% / 0.00);
-  --shadow: 0px 2px 0px 0px hsl(180, 48%, 32% / 0.00), 0px 1px 2px -1px hsl(180, 48%, 32% / 0.00);
-  --shadow-md: 0px 2px 0px 0px hsl(180, 48%, 32% / 0.00), 0px 2px 4px -1px hsl(180, 48%, 32% / 0.00);
-  --shadow-lg: 0px 2px 0px 0px hsl(180, 48%, 32% / 0.00), 0px 4px 6px -1px hsl(180, 48%, 32% / 0.00);
-  --shadow-xl: 0px 2px 0px 0px hsl(180, 48%, 32% / 0.00), 0px 8px 10px -1px hsl(180, 48%, 32% / 0.00);
-  --shadow-2xl: 0px 2px 0px 0px hsl(180, 48%, 32% / 0.00);
-  --tracking-normal: 0em;
-  --spacing: 0.25rem;
 }
 
 .dark {
@@ -105,20 +98,49 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
-    background: linear-gradient(135deg, hsl(40, 20%, 96%) 0%, hsl(0, 0%, 100%) 100%);
+    @apply font-sans antialiased text-foreground;
+    background: linear-gradient(135deg, #F5E6D3 0%, #FFFFFF 100%);
+    color: var(--dark-text);
+    line-height: 1.6;
   }
 }
 
 @layer utilities {
+  /* 원본 보탐정 스타일 추가 */
   .hero-bg::before {
     content: "🔍";
     position: absolute;
     font-size: 200px;
-    opacity: 0.03;
+    opacity: 0.05;
     top: -50px;
     right: -50px;
     transform: rotate(-15deg);
+  }
+
+  .hero-highlight::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    left: 0;
+    right: 0;
+    height: 15px;
+    background: var(--accent-yellow);
+    opacity: 0.3;
+    z-index: -1;
+  }
+
+  .start-button::before {
+    content: "🔍";
+    position: absolute;
+    font-size: 100px;
+    opacity: 0.1;
+    right: -20px;
+    top: -30px;
+  }
+
+  .start-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(42, 127, 126, 0.4);
   }
 
   .bounce {
@@ -147,6 +169,35 @@
 
   .progress-bar-fill {
     transition: width 0.5s ease;
+  }
+
+  /* 원본 counter 스타일 */
+  .counter-section {
+    background: var(--white);
+    padding: 2rem;
+    border-radius: 20px;
+    margin: 2rem auto;
+    max-width: 600px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+  }
+
+  .counter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    text-align: center;
+  }
+
+  .counter-number {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--primary-teal);
+  }
+
+  .counter-label {
+    font-size: 0.9rem;
+    color: var(--gray-medium);
+    margin-top: 0.5rem;
   }
 }
 
