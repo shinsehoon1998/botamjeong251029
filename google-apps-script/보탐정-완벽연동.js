@@ -116,23 +116,24 @@ function setupInitialSheet() {
  */
 function doPost(e) {
   try {
-    // CORS 설정
-    const headers = {
-      'Access-Control-Allow-Origin': BOTAMJEONG_URL,
-      'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Content-Type': 'application/json'
-    };
+    Logger.log('🔥 doPost 호출됨');
     
-    if (!e.postData || !e.postData.contents) {
-      return createResponse({ 
-        success: false, 
-        error: '데이터가 없습니다.' 
-      }, headers);
+    if (!e || !e.postData || !e.postData.contents) {
+      Logger.log('❌ postData가 없습니다');
+      return ContentService
+        .createTextOutput(JSON.stringify({ 
+          success: false, 
+          error: '데이터가 없습니다.' 
+        }))
+        .setMimeType(ContentService.MimeType.JSON);
     }
+    
+    Logger.log('📨 받은 데이터: ' + e.postData.contents);
     
     const data = JSON.parse(e.postData.contents);
     const { action, payload } = data;
+    
+    Logger.log('🎯 액션: ' + action);
     
     let result = { success: false, message: '알 수 없는 액션입니다.' };
     
@@ -153,14 +154,21 @@ function doPost(e) {
         result = { success: false, message: '지원하지 않는 액션입니다: ' + action };
     }
     
-    return createResponse(result, headers);
+    Logger.log('✅ 결과: ' + JSON.stringify(result));
+    
+    return ContentService
+      .createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
     
   } catch (error) {
     Logger.log('❌ doPost 오류: ' + error.toString());
-    return createResponse({ 
-      success: false, 
-      error: '서버 오류: ' + error.message 
-    });
+    Logger.log('❌ 스택: ' + error.stack);
+    return ContentService
+      .createTextOutput(JSON.stringify({ 
+        success: false, 
+        error: '서버 오류: ' + error.message 
+      }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 }
 
@@ -516,15 +524,31 @@ function exportData() {
  * 응답 생성 헬퍼 함수
  */
 function createResponse(data, headers = {}) {
-  const response = ContentService.createTextOutput(JSON.stringify(data));
-  response.setMimeType(ContentService.MimeType.JSON);
-  
-  // CORS 헤더 설정
-  Object.keys(headers).forEach(key => {
-    response.setHeader(key, headers[key]);
-  });
-  
-  return response;
+  try {
+    const response = ContentService.createTextOutput(JSON.stringify(data));
+    response.setMimeType(ContentService.MimeType.JSON);
+    
+    // CORS 헤더 설정 (선택사항)
+    if (headers && typeof headers === 'object') {
+      Object.keys(headers).forEach(key => {
+        try {
+          response.setHeader(key, headers[key]);
+        } catch (headerError) {
+          Logger.log('헤더 설정 오류: ' + headerError.toString());
+        }
+      });
+    }
+    
+    return response;
+  } catch (error) {
+    Logger.log('응답 생성 오류: ' + error.toString());
+    return ContentService
+      .createTextOutput(JSON.stringify({
+        success: false,
+        error: '응답 생성 실패'
+      }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 }
 
 /**
