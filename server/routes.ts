@@ -8,6 +8,47 @@ import {
 } from "@shared/schema";
 import { insuranceData, regionFactor, calculateAgeGroup, calculateInsuranceScore } from "../client/src/lib/insurance-data";
 
+// 구글 앱스크립트 연동 설정
+const GOOGLE_APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
+
+// 구글 스프레드시트로 데이터 전송하는 함수
+async function sendToGoogleSheets(action: string, payload: any) {
+  if (!GOOGLE_APPS_SCRIPT_URL) {
+    console.warn('⚠️ GOOGLE_APPS_SCRIPT_URL이 설정되지 않았습니다. 구글 시트 연동을 건너뜁니다.');
+    return { success: false, message: 'Google Apps Script URL not configured' };
+  }
+
+  try {
+    const requestData = {
+      action,
+      payload
+    };
+
+    const response = await fetch(GOOGLE_APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestData)
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log(`✅ 구글 시트 전송 성공 (${action}):`, result.message || 'OK');
+    return result;
+
+  } catch (error) {
+    console.error(`❌ 구글 시트 전송 실패 (${action}):`, error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    };
+  }
+}
+
 // Helper function to convert premium range to numeric value for calculations
 function premiumRangeToNumber(premiumRange: string): number {
   switch (premiumRange) {
@@ -87,6 +128,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         difference,
         recommendations
       });
+
+      // 🔗 구글 스프레드시트로 데이터 전송 (백그라운드에서 실행)
+      const googleSheetsPayload = {
+        surveyId: surveyResponse.id,
+        hospitalVisits: validatedData.hospitalVisits,
+        gender: validatedData.gender,
+        region: validatedData.region,
+        premiumRange: validatedData.premiumRange,
+        birthDate: validatedData.birthDate,
+        insuranceTypes: validatedData.insuranceTypes,
+        name: validatedData.name,
+        phone: validatedData.phone,
+        consultationTime: validatedData.consultationTime,
+        analysis: {
+          score,
+          peerAverage: adjustedAvg,
+          peerMedian: adjustedMedian,
+          difference,
+          age,
+          ageGroup,
+          recommendations
+        }
+      };
+
+      // 비동기로 전송 (응답 속도에 영향 주지 않음)
+      setImmediate(async () => {
+        try {
+          await sendToGoogleSheets('survey_complete', googleSheetsPayload);
+        } catch (error) {
+          console.error('백그라운드 구글 시트 전송 오류:', error);
+        }
+      });
       
       res.json({
         success: true,
@@ -143,6 +216,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ 
         success: false, 
         message: '상담 신청 목록을 불러오는 중 오류가 발생했습니다.' 
+      });
+    }
+  });
+
+  // 전화 버튼 클릭 로그 API
+  app.post("/api/phone-log", async (req, res) => {
+    try {
+      const { surveyId, name, phone } = req.body;
+
+      // 🔗 구글 스프레드시트로 전화 클릭 로그 전송
+      const phoneLogPayload = {
+        surveyId: surveyId || 'unknown',
+        name: name || '미제공',
+        phone: phone || '1660-2426',
+        method: 'button_click',
+        ip: req.ip || req.connection.remoteAddress,
+        page: '/results'
+      };
+
+      // 비동기로 전송 (응답 속도에 영향 주지 않음)
+      setImmediate(async () => {
+        try {
+          await sendToGoogleSheets('phone_inquiry', phoneLogPayload);
+        } catch (error) {
+          console.error('전화 버튼 클릭 로그 전송 오류:', error);
+        }
+      });
+
+      res.json({
+        success: true,
+        message: '전화 버튼 클릭이 기록되었습니다.'
+      });
+
+    } catch (error) {
+      console.error('Phone log error:', error);
+      res.status(400).json({ 
+        success: false, 
+        message: '전화 버튼 클릭 로그 기록 중 오류가 발생했습니다.' 
       });
     }
   });

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { apiRequest } from "@/lib/queryClient";
 
 interface ResultsDashboardProps {
   analysisResult: any;
@@ -27,6 +28,20 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
       return () => clearInterval(timer);
     }
   }, [analysisResult]);
+
+  // 전화 버튼 클릭 로그 전송
+  const handlePhoneClick = async () => {
+    try {
+      await apiRequest('POST', '/api/phone-log', {
+        surveyId: analysisResult?.surveyResponseId || 'unknown',
+        name: surveyData?.name || '미제공',
+        phone: '1660-2426'
+      });
+      console.log('✅ 전화 버튼 클릭 로그 전송 완료');
+    } catch (error) {
+      console.error('❌ 전화 버튼 클릭 로그 전송 실패:', error);
+    }
+  };
 
   if (!analysisResult) return null;
 
@@ -237,6 +252,7 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
             
             <a 
               href="tel:1660-2426"
+              onClick={handlePhoneClick}
               className="inline-block bg-white text-primary px-10 py-5 rounded-full font-black text-xl hover:bg-opacity-95 transition-all shadow-2xl hover:scale-105 active:scale-95"
               data-testid="button-phone-call"
             >
