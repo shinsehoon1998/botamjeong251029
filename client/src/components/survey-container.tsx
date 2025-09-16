@@ -408,7 +408,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 py-4 px-4">
+    <div className="min-h-screen bg-slate-50 py-4 px-4">
       <div className="max-w-2xl mx-auto">
         {/* Progress Header */}
         <div className="bg-card p-6 rounded-2xl shadow-lg mb-6">
@@ -425,7 +425,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
           </div>
           <div className="w-full bg-muted rounded-full h-3">
             <div 
-              className="bg-gradient-to-r from-primary to-accent h-3 rounded-full transition-all duration-500" 
+              className="bg-primary h-3 rounded-full transition-all duration-500" 
               style={{ width: `${progress}%` }}
               data-testid="progress-bar"
             />

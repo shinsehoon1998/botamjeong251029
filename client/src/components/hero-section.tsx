@@ -8,7 +8,7 @@ export default function HeroSection({ onStartSurvey }: HeroSectionProps) {
       marginTop: '80px',
       padding: '4rem 2rem',
       textAlign: 'center',
-      background: 'linear-gradient(135deg, var(--beige-bg) 0%, rgba(255, 255, 255, 0.9) 100%)'
+      background: 'var(--beige-bg)'
     }}>
       {/* 원본 히어로 배지 */}
       <div 
@@ -32,7 +32,7 @@ export default function HeroSection({ onStartSurvey }: HeroSectionProps) {
         <span className="block mb-2">내가 놓치고 있는</span>
         <span className="block mb-2">보장은 없는지</span>
         <span className="block">
-          <span className="hero-highlight bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent font-black">
+          <span className="hero-highlight text-primary font-black">
             보탐정
           </span>
           <span>이 찾아드립니다</span>
@@ -49,7 +49,7 @@ export default function HeroSection({ onStartSurvey }: HeroSectionProps) {
       <button 
         onClick={onStartSurvey}
         data-testid="button-start-survey"
-        className="start-button bg-gradient-to-r from-primary to-primary/90 text-white px-8 py-4 md:px-12 md:py-5 text-lg md:text-xl font-black rounded-full shadow-2xl hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 mb-16"
+        className="start-button bg-primary text-white px-8 py-4 md:px-12 md:py-5 text-lg md:text-xl font-black rounded-full shadow-2xl hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 mb-16"
       >
         무료 보험 탐정 시작하기
       </button>

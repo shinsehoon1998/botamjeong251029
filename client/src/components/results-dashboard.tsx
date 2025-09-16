@@ -64,21 +64,21 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 py-8 px-6">
+    <div className="min-h-screen bg-slate-50 py-8 px-6">
       <div className="max-w-6xl mx-auto">
         {/* Results Header */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 bg-gradient-to-r from-green-100 to-emerald-100 text-emerald-700 px-6 py-3 rounded-full text-sm font-semibold mb-6 shadow-sm border border-emerald-200">
+          <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 px-6 py-3 rounded-full text-sm font-semibold mb-6 shadow-sm border border-emerald-200">
             <i className="fas fa-check-circle text-emerald-600"></i>
             분석 완료
           </div>
-          <h2 className="text-5xl font-black mb-6 bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">🕵️ 보험 탐정 결과</h2>
+          <h2 className="text-5xl font-black mb-6 text-slate-800">🕵️ 보험 탐정 결과</h2>
           <p className="text-2xl text-slate-600 font-medium">당신의 보험 현황을 분석했습니다</p>
         </div>
 
         {/* Score Card */}
-        <div className="bg-gradient-to-br from-primary via-primary to-primary/80 p-10 rounded-3xl shadow-2xl mb-10 border border-primary/20 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/10 to-transparent"></div>
+        <div className="bg-primary p-10 rounded-3xl shadow-2xl mb-10 border border-primary/20 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-full bg-white/10"></div>
           <div className="text-center relative z-10">
             <div className="text-7xl font-black text-white mb-6 drop-shadow-lg" data-testid="text-score-display">
               {animatedScore}
@@ -104,14 +104,14 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
           {/* Premium Comparison */}
           <div className="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center">
+              <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center">
                 <i className="fas fa-chart-line text-xl text-white"></i>
               </div>
               <h3 className="text-2xl font-bold text-slate-800">보험료 비교 분석</h3>
             </div>
             
             <div className="space-y-6">
-              <div className="flex justify-between items-center p-6 bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl border border-slate-200">
+              <div className="flex justify-between items-center p-6 bg-slate-50 rounded-2xl border border-slate-200">
                 <div>
                   <div className="font-semibold text-slate-600 mb-1">내 보험료</div>
                   <div className="text-3xl font-black text-primary" data-testid="text-my-premium">
@@ -128,8 +128,8 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
               
               <div className={`p-6 rounded-2xl border-2 ${
                 (analysisResult?.difference || 0) > 0 
-                  ? 'bg-gradient-to-br from-orange-50 to-yellow-50 border-orange-200' 
-                  : 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-200'
+                  ? 'bg-orange-50 border-orange-200' 
+                  : 'bg-green-50 border-green-200'
               }`}>
                 <div className="text-center">
                   <i className={`text-3xl mb-3 ${
@@ -151,7 +151,7 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
           {/* Coverage Analysis */}
           <div className="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-green-500 rounded-xl flex items-center justify-center">
+              <div className="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center">
                 <i className="fas fa-shield-alt text-xl text-white"></i>
               </div>
               <h3 className="text-2xl font-bold text-slate-800">보장 분석</h3>
@@ -163,10 +163,10 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
                 return (
                   <div key={key} className={`flex items-center justify-between p-4 rounded-2xl border-2 transition-all ${
                     isSubscribed 
-                      ? 'bg-gradient-to-r from-green-50 to-emerald-50 border-green-200' 
+                      ? 'bg-green-50 border-green-200' 
                       : key === 'health' 
-                        ? 'bg-gradient-to-r from-red-50 to-pink-50 border-red-200' 
-                        : 'bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200'
+                        ? 'bg-red-50 border-red-200' 
+                        : 'bg-yellow-50 border-yellow-200'
                   }`}>
                     <div className="flex items-center gap-4">
                       <i className={`text-xl ${
@@ -197,7 +197,7 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
         {/* Recommendations */}
         <div className="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl border border-slate-200/50 mb-10">
           <div className="flex items-center gap-4 mb-8">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-xl flex items-center justify-center">
+            <div className="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center">
               <i className="fas fa-lightbulb text-xl text-white"></i>
             </div>
             <h3 className="text-2xl font-bold text-slate-800">맞춤 개선 제안</h3>
@@ -205,7 +205,7 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
           
           <div className="grid md:grid-cols-2 gap-6">
             {analysisResult.recommendations?.map((rec: string, index: number) => (
-              <div key={index} className="border-l-4 border-primary p-6 bg-gradient-to-r from-slate-50 to-blue-50 rounded-2xl" data-testid={`recommendation-${index}`}>
+              <div key={index} className="border-l-4 border-primary p-6 bg-slate-50 rounded-2xl" data-testid={`recommendation-${index}`}>
                 <h4 className="font-bold text-lg mb-3 text-slate-800">
                   {index === 0 && '💡'} {index === 1 && '🛡️'} {index === 2 && '📊'} {index >= 3 && '🔄'} 추천 사항
                 </h4>
@@ -215,11 +215,11 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
             
             {(!analysisResult.recommendations || analysisResult.recommendations.length === 0) && (
               <>
-                <div className="border-l-4 border-primary p-6 bg-gradient-to-r from-slate-50 to-blue-50 rounded-2xl">
+                <div className="border-l-4 border-primary p-6 bg-slate-50 rounded-2xl">
                   <h4 className="font-bold text-lg mb-3 text-slate-800">💡 보험료 최적화</h4>
                   <p className="text-slate-600 font-medium">현재 보장이 잘 구성되어 있습니다.</p>
                 </div>
-                <div className="border-l-4 border-accent p-6 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl">
+                <div className="border-l-4 border-accent p-6 bg-yellow-50 rounded-2xl">
                   <h4 className="font-bold text-lg mb-3 text-slate-800">🛡️ 보장 유지</h4>
                   <p className="text-slate-600 font-medium">현재 보장을 유지하시는 것을 권장합니다.</p>
                 </div>
@@ -229,8 +229,8 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
         </div>
 
         {/* Phone CTA */}
-        <div className="bg-gradient-to-br from-primary via-primary to-primary/90 p-10 rounded-3xl text-center text-white relative overflow-hidden shadow-2xl">
-          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/10 to-transparent"></div>
+        <div className="bg-primary p-10 rounded-3xl text-center text-white relative overflow-hidden shadow-2xl">
+          <div className="absolute top-0 left-0 w-full h-full bg-white/10"></div>
           <div className="relative z-10">
             <h3 className="text-4xl font-black mb-6 drop-shadow-lg">📞 전문가 바로 상담</h3>
             <p className="text-xl mb-10 text-white/95 font-medium max-w-2xl mx-auto">보험 전문가와 바로 통화하여 맞춤 상담을 받아보세요</p>
