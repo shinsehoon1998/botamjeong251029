@@ -129,9 +129,11 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       [questionId]: value
     }));
 
-    // Auto-advance for radio button questions (except last question)
+    // Auto-advance for applicable question types (except last question)
     const question = questions[currentQuestion];
-    if (question.type === 'radio' && currentQuestion < questions.length - 1) {
+    const autoAdvanceTypes = ['radio', 'select', 'premium-buttons'];
+    
+    if (autoAdvanceTypes.includes(question.type) && currentQuestion < questions.length - 1) {
       // Small delay to show selection, then advance
       setTimeout(() => {
         if (currentQuestion < questions.length - 1) {

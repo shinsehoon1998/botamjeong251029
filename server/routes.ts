@@ -26,14 +26,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Analyze survey response
   app.post("/api/analyze", async (req, res) => {
     try {
-      const validatedData = insertSurveyResponseSchema.parse(req.body);
+      // Convert premiumRange to premium BEFORE validation
+      const requestData = req.body;
+      const premium = premiumRangeToNumber(requestData.premiumRange);
       
-      // Create survey response with premium conversion
-      const premium = premiumRangeToNumber(validatedData.premiumRange);
-      const surveyResponse = await storage.createSurveyResponse({
-        ...validatedData,
+      const validatedData = insertSurveyResponseSchema.parse({
+        ...requestData,
         premium
       });
+      
+      // Create survey response
+      const surveyResponse = await storage.createSurveyResponse(validatedData);
       
       // Calculate analysis
       const ageGroup = calculateAgeGroup(validatedData.birthDate);
