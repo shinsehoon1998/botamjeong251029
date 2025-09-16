@@ -6,9 +6,14 @@ import {
   type AnalysisResult,
   type InsertAnalysisResult,
   type ConsultationRequest,
-  type InsertConsultationRequest
+  type InsertConsultationRequest,
+  users,
+  surveyResponses,
+  analysisResults,
+  consultationRequests
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -29,88 +34,65 @@ export interface IStorage {
   getConsultationRequests(): Promise<ConsultationRequest[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private surveyResponses: Map<string, SurveyResponse>;
-  private analysisResults: Map<string, AnalysisResult>;
-  private consultationRequests: Map<string, ConsultationRequest>;
-
-  constructor() {
-    this.users = new Map();
-    this.surveyResponses = new Map();
-    this.analysisResults = new Map();
-    this.consultationRequests = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   async createSurveyResponse(insertSurveyResponse: InsertSurveyResponse): Promise<SurveyResponse> {
-    const id = randomUUID();
-    const surveyResponse: SurveyResponse = { 
-      ...insertSurveyResponse,
-      income: insertSurveyResponse.income ?? null,
-      healthStatus: insertSurveyResponse.healthStatus ?? null,
-      familySize: insertSurveyResponse.familySize ?? null,
-      id,
-      createdAt: new Date()
-    };
-    this.surveyResponses.set(id, surveyResponse);
+    const [surveyResponse] = await db
+      .insert(surveyResponses)
+      .values(insertSurveyResponse)
+      .returning();
     return surveyResponse;
   }
 
   async getSurveyResponse(id: string): Promise<SurveyResponse | undefined> {
-    return this.surveyResponses.get(id);
+    const [surveyResponse] = await db.select().from(surveyResponses).where(eq(surveyResponses.id, id));
+    return surveyResponse || undefined;
   }
 
   async createAnalysisResult(insertAnalysisResult: InsertAnalysisResult): Promise<AnalysisResult> {
-    const id = randomUUID();
-    const analysisResult: AnalysisResult = {
-      ...insertAnalysisResult,
-      surveyResponseId: insertAnalysisResult.surveyResponseId ?? null,
-      id,
-      createdAt: new Date()
-    };
-    this.analysisResults.set(id, analysisResult);
+    const [analysisResult] = await db
+      .insert(analysisResults)
+      .values(insertAnalysisResult)
+      .returning();
     return analysisResult;
   }
 
   async getAnalysisResult(surveyResponseId: string): Promise<AnalysisResult | undefined> {
-    return Array.from(this.analysisResults.values()).find(
-      (result) => result.surveyResponseId === surveyResponseId
-    );
+    const [analysisResult] = await db
+      .select()
+      .from(analysisResults)
+      .where(eq(analysisResults.surveyResponseId, surveyResponseId));
+    return analysisResult || undefined;
   }
 
   async createConsultationRequest(insertConsultationRequest: InsertConsultationRequest): Promise<ConsultationRequest> {
-    const id = randomUUID();
-    const consultationRequest: ConsultationRequest = {
-      ...insertConsultationRequest,
-      surveyResponseId: insertConsultationRequest.surveyResponseId ?? null,
-      preferredTime: insertConsultationRequest.preferredTime ?? null,
-      id,
-      createdAt: new Date()
-    };
-    this.consultationRequests.set(id, consultationRequest);
+    const [consultationRequest] = await db
+      .insert(consultationRequests)
+      .values(insertConsultationRequest)
+      .returning();
     return consultationRequest;
   }
 
   async getConsultationRequests(): Promise<ConsultationRequest[]> {
-    return Array.from(this.consultationRequests.values());
+    return await db.select().from(consultationRequests);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
