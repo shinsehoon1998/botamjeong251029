@@ -9,16 +9,19 @@ interface SurveyContainerProps {
 
 const questions = [
   {
-    id: 'birthDate',
-    title: '생년월일을 알려주세요',
-    subtitle: '보험 분석을 위해 필요한 정보입니다',
-    type: 'date',
-    placeholder: 'YYMMDD'
+    id: 'hospitalVisits',
+    title: '3년 이내에 병원이나 약국에 간 적이 있나요?',
+    subtitle: '',
+    type: 'radio',
+    options: [
+      { value: 'yes', label: '네, 있어요', icon: '🏥', description: '정기 검진, 감기 등 포함' },
+      { value: 'no', label: '아니요, 없어요', icon: '💪', description: '아주 건강합니다' }
+    ]
   },
   {
     id: 'gender',
     title: '성별을 선택해주세요',
-    subtitle: '통계 분석을 위한 정보입니다',
+    subtitle: '',
     type: 'radio',
     options: [
       { value: 'male', label: '남성', icon: '👨' },
@@ -27,8 +30,8 @@ const questions = [
   },
   {
     id: 'region',
-    title: '거주 지역을 선택해주세요',
-    subtitle: '지역별 보험료 차이를 분석합니다',
+    title: '거주 중인 지역을 선택해주세요',
+    subtitle: '',
     type: 'select',
     options: [
       '서울', '경기', '인천', '부산', '대구', '광주', '대전', '울산',
@@ -36,61 +39,56 @@ const questions = [
     ]
   },
   {
-    id: 'premium',
-    title: '월 보험료 총액이 얼마인가요?',
-    subtitle: '모든 보험의 월 보험료를 합산해주세요',
-    type: 'number',
-    placeholder: '예: 150000',
-    unit: '원'
+    id: 'premiumRange',
+    title: '매달 납부 중인 전체 보험료는?',
+    subtitle: '',
+    type: 'premium-buttons',
+    options: [
+      { value: 'under-50k', label: '5만원 이하', icon: '💵' },
+      { value: '50k-100k', label: '5~10만원', icon: '💴' },
+      { value: '100k-150k', label: '10~15만원', icon: '💶' },
+      { value: '150k-200k', label: '15~20만원', icon: '💷' },
+      { value: '200k-300k', label: '20~30만원', icon: '💰' },
+      { value: 'over-300k', label: '30만원 이상', icon: '💎' }
+    ]
+  },
+  {
+    id: 'birthDate',
+    title: '생년월일을 입력해주세요',
+    subtitle: '생년월일 6자리를 입력해주세요 (예: 1990년 1월 1일 → 900101)',
+    type: 'date',
+    placeholder: '예: 900101'
   },
   {
     id: 'insuranceTypes',
-    title: '가입한 보험 종류를 모두 선택해주세요',
-    subtitle: '중복 선택 가능합니다',
+    title: '가입한 보험을 모두 선택해주세요',
+    subtitle: '',
     type: 'checkbox',
     options: [
-      { value: 'health', label: '실손의료보험', icon: '🏥' },
-      { value: 'life', label: '생명보험', icon: '🛡️' },
-      { value: 'damage', label: '손해보험', icon: '🚗' },
-      { value: 'third', label: '제3자배상책임', icon: '⚖️' }
+      { value: 'health', label: '실손보험', icon: '🏥', description: '병원비, 약제비 보장' },
+      { value: 'life', label: '생명보험', icon: '💎', description: '사망, 질병 보장' },
+      { value: 'damage', label: '손해보험', icon: '🛡️', description: '재산, 상해 보장' },
+      { value: 'third', label: '제3자보험', icon: '⚖️', description: '배상책임 보장' },
+      { value: 'none', label: '보험 없음', icon: '❌', description: '현재 미가입' }
     ]
   },
   {
-    id: 'income',
-    title: '연소득 구간을 선택해주세요',
-    subtitle: '보험료 적정성 판단을 위한 정보입니다',
-    type: 'radio',
-    options: [
-      { value: '3000', label: '3천만원 미만', icon: '💰' },
-      { value: '5000', label: '3천만원~5천만원', icon: '💰💰' },
-      { value: '7000', label: '5천만원~7천만원', icon: '💰💰💰' },
-      { value: '10000', label: '7천만원~1억원', icon: '💰💰💰💰' },
-      { value: '10000+', label: '1억원 이상', icon: '💰💰💰💰💰' }
-    ]
+    id: 'contact',
+    title: '쉬운 보험금 찾기 결과 받기',
+    subtitle: '',
+    type: 'contact',
+    fields: ['name', 'phone']
   },
   {
-    id: 'healthStatus',
-    title: '건강 상태는 어떠신가요?',
-    subtitle: '보험 가입 시 영향을 미치는 요소입니다',
+    id: 'consultationTime',
+    title: '무료 상담 희망 시간대',
+    subtitle: '',
     type: 'radio',
     options: [
-      { value: 'excellent', label: '매우 건강함', icon: '💪' },
-      { value: 'good', label: '건강함', icon: '😊' },
-      { value: 'average', label: '보통', icon: '😐' },
-      { value: 'poor', label: '건강하지 않음', icon: '😰' }
-    ]
-  },
-  {
-    id: 'familySize',
-    title: '가족 구성원 수는?',
-    subtitle: '가족 보험 최적화를 위한 정보입니다',
-    type: 'radio',
-    options: [
-      { value: '1', label: '1명 (본인만)', icon: '👤' },
-      { value: '2', label: '2명', icon: '👥' },
-      { value: '3', label: '3명', icon: '👨‍👩‍👧' },
-      { value: '4', label: '4명', icon: '👨‍👩‍👧‍👦' },
-      { value: '5+', label: '5명 이상', icon: '👨‍👩‍👧‍👧‍👦' }
+      { value: 'morning', label: '오전', icon: '🌅', description: '9시-12시' },
+      { value: 'afternoon', label: '오후', icon: '☀️', description: '12시-18시' },
+      { value: 'evening', label: '저녁', icon: '🌙', description: '18시-21시' },
+      { value: 'no-consultation', label: '상담 원하지 않음', icon: '❌', description: '' }
     ]
   }
 ];
@@ -98,6 +96,7 @@ const questions = [
 export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const { toast } = useToast();
 
   const analyzeMutation = useMutation({
@@ -132,17 +131,44 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
     }));
   };
 
-  const handleNext = () => {
+  const validateCurrentQuestion = () => {
     const question = questions[currentQuestion];
     const answer = answers[question.id];
 
-    // Validation
+    if (question.type === 'contact') {
+      if (!answers.name || !answers.phone) {
+        toast({
+          variant: "destructive",
+          title: "입력 필요",
+          description: "이름과 전화번호를 모두 입력해주세요."
+        });
+        return false;
+      }
+      if (!privacyConsent) {
+        toast({
+          variant: "destructive",
+          title: "개인정보 동의 필요",
+          description: "개인정보 수집 및 이용에 동의해주세요."
+        });
+        return false;
+      }
+      return true;
+    }
+
     if (!answer || (Array.isArray(answer) && answer.length === 0)) {
       toast({
         variant: "destructive",
         title: "입력 필요",
         description: "답변을 선택해주세요."
       });
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleNext = () => {
+    if (!validateCurrentQuestion()) {
       return;
     }
 
@@ -151,14 +177,15 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
     } else {
       // Submit survey
       const surveyData = {
-        birthDate: answers.birthDate,
+        hospitalVisits: answers.hospitalVisits,
         gender: answers.gender,
         region: answers.region,
-        premium: parseInt(answers.premium),
+        premiumRange: answers.premiumRange,
+        birthDate: answers.birthDate,
         insuranceTypes: Array.isArray(answers.insuranceTypes) ? answers.insuranceTypes : [answers.insuranceTypes],
-        income: answers.income,
-        healthStatus: answers.healthStatus,
-        familySize: answers.familySize
+        name: answers.name,
+        phone: answers.phone,
+        consultationTime: answers.consultationTime
       };
       
       analyzeMutation.mutate(surveyData);
@@ -178,56 +205,73 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
     switch (question.type) {
       case 'date':
         return (
-          <input
-            type="text"
-            maxLength={6}
-            className="w-full p-4 border-2 border-input rounded-xl text-lg focus:ring-2 focus:ring-ring outline-none text-center font-mono"
-            placeholder={question.placeholder}
-            value={answers[question.id] || ''}
-            onChange={(e) => {
-              let value = e.target.value.replace(/[^0-9]/g, '');
-              if (value.length > 6) value = value.slice(0, 6);
-              handleInputChange(question.id, value);
-            }}
-            data-testid={`input-${question.id}`}
-          />
-        );
-
-      case 'number':
-        return (
-          <div className="relative">
+          <div className="space-y-4">
             <input
-              type="number"
-              className="w-full p-4 border-2 border-input rounded-xl text-lg focus:ring-2 focus:ring-ring outline-none text-center"
+              type="text"
+              maxLength={6}
+              className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none text-center font-mono bg-background"
               placeholder={question.placeholder}
               value={answers[question.id] || ''}
-              onChange={(e) => handleInputChange(question.id, e.target.value)}
+              onChange={(e) => {
+                let value = e.target.value.replace(/[^0-9]/g, '');
+                if (value.length > 6) value = value.slice(0, 6);
+                handleInputChange(question.id, value);
+              }}
               data-testid={`input-${question.id}`}
             />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">{question.unit}</span>
           </div>
         );
 
       case 'select':
         return (
-          <select
-            className="w-full p-4 border-2 border-input rounded-xl text-lg focus:ring-2 focus:ring-ring outline-none"
-            value={answers[question.id] || ''}
-            onChange={(e) => handleInputChange(question.id, e.target.value)}
-            data-testid={`select-${question.id}`}
-          >
-            <option value="">선택해주세요</option>
-            {(question.options as string[])?.map((option: string) => (
-              <option key={option} value={option}>{option}</option>
+          <div className="space-y-4">
+            <select
+              className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background"
+              value={answers[question.id] || ''}
+              onChange={(e) => handleInputChange(question.id, e.target.value)}
+              data-testid={`select-${question.id}`}
+            >
+              <option value="">지역을 선택하세요</option>
+              {(question.options as string[])?.map((option: string) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </div>
+        );
+
+      case 'premium-buttons':
+        return (
+          <div className="grid grid-cols-2 gap-4">
+            {question.options?.map((option: any) => (
+              <button
+                key={option.value}
+                onClick={() => handleInputChange(question.id, option.value)}
+                className={`flex flex-col items-center gap-2 p-6 border-2 rounded-xl transition-all min-h-[120px] ${
+                  answers[question.id] === option.value
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-input hover:bg-muted/50'
+                }`}
+                data-testid={`button-${question.id}-${option.value}`}
+              >
+                <span className="text-3xl">{option.icon}</span>
+                <span className="text-lg font-medium text-center">{option.label}</span>
+              </button>
             ))}
-          </select>
+          </div>
         );
 
       case 'radio':
         return (
-          <div className="grid gap-3">
+          <div className="space-y-4">
             {question.options?.map((option: any) => (
-              <label key={option.value} className="flex items-center gap-4 p-4 border-2 border-input rounded-xl cursor-pointer hover:bg-muted/50 transition-colors">
+              <label 
+                key={option.value} 
+                className={`flex items-center gap-4 p-6 border-2 rounded-xl cursor-pointer transition-all min-h-[80px] ${
+                  answers[question.id] === option.value
+                    ? 'border-primary bg-primary/10'
+                    : 'border-input hover:bg-muted/50'
+                }`}
+              >
                 <input
                   type="radio"
                   name={question.id}
@@ -237,8 +281,13 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                   className="w-5 h-5 text-primary"
                   data-testid={`radio-${question.id}-${option.value}`}
                 />
-                <span className="text-2xl">{option.icon}</span>
-                <span className="text-lg font-medium">{option.label}</span>
+                <span className="text-3xl">{option.icon}</span>
+                <div className="flex-1">
+                  <span className="text-xl font-medium block">{option.label}</span>
+                  {option.description && (
+                    <span className="text-sm text-muted-foreground">{option.description}</span>
+                  )}
+                </div>
               </label>
             ))}
           </div>
@@ -246,9 +295,16 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
 
       case 'checkbox':
         return (
-          <div className="grid gap-3">
+          <div className="space-y-4">
             {question.options?.map((option: any) => (
-              <label key={option.value} className="flex items-center gap-4 p-4 border-2 border-input rounded-xl cursor-pointer hover:bg-muted/50 transition-colors">
+              <label 
+                key={option.value} 
+                className={`flex items-center gap-4 p-6 border-2 rounded-xl cursor-pointer transition-all min-h-[80px] ${
+                  Array.isArray(answers[question.id]) && answers[question.id].includes(option.value)
+                    ? 'border-primary bg-primary/10'
+                    : 'border-input hover:bg-muted/50'
+                }`}
+              >
                 <input
                   type="checkbox"
                   value={option.value}
@@ -256,7 +312,14 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                   onChange={(e) => {
                     const currentValues = Array.isArray(answers[question.id]) ? answers[question.id] : [];
                     if (e.target.checked) {
-                      handleInputChange(question.id, [...currentValues, option.value]);
+                      // Handle "none" option exclusively
+                      if (option.value === 'none') {
+                        handleInputChange(question.id, ['none']);
+                      } else {
+                        // Remove "none" if selecting other options
+                        const newValues = currentValues.filter((v: string) => v !== 'none');
+                        handleInputChange(question.id, [...newValues, option.value]);
+                      }
                     } else {
                       handleInputChange(question.id, currentValues.filter((v: string) => v !== option.value));
                     }
@@ -264,10 +327,54 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                   className="w-5 h-5 text-primary rounded"
                   data-testid={`checkbox-${question.id}-${option.value}`}
                 />
-                <span className="text-2xl">{option.icon}</span>
-                <span className="text-lg font-medium">{option.label}</span>
+                <span className="text-3xl">{option.icon}</span>
+                <div className="flex-1">
+                  <span className="text-xl font-medium block">{option.label}</span>
+                  <span className="text-sm text-muted-foreground">{option.description}</span>
+                </div>
               </label>
             ))}
+          </div>
+        );
+
+      case 'contact':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-4">
+              <input
+                type="text"
+                placeholder="이름"
+                className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background"
+                value={answers.name || ''}
+                onChange={(e) => handleInputChange('name', e.target.value)}
+                data-testid="input-name"
+              />
+              <input
+                type="tel"
+                placeholder="010-0000-0000"
+                className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background"
+                value={answers.phone || ''}
+                onChange={(e) => handleInputChange('phone', e.target.value)}
+                data-testid="input-phone"
+              />
+            </div>
+            
+            <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-xl">
+              <input
+                type="checkbox"
+                id="privacy-consent"
+                checked={privacyConsent}
+                onChange={(e) => setPrivacyConsent(e.target.checked)}
+                className="w-5 h-5 text-primary rounded mt-1"
+                data-testid="checkbox-privacy-consent"
+              />
+              <label htmlFor="privacy-consent" className="text-sm text-muted-foreground leading-relaxed">
+                🔒 개인정보는 안전하게 보호됩니다
+                <br />
+                <br />
+                전문가가 업체와 견적 결과를 안내드릴 예정입니다.
+              </label>
+            </div>
           </div>
         );
 
@@ -277,19 +384,24 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   };
 
   return (
-    <div className="min-h-screen bg-muted/30 py-8 px-6">
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 py-4 px-4">
       <div className="max-w-2xl mx-auto">
-        {/* Progress Bar */}
-        <div className="bg-card p-6 rounded-2xl shadow-lg mb-8">
+        {/* Progress Header */}
+        <div className="bg-card p-6 rounded-2xl shadow-lg mb-6">
           <div className="flex justify-between items-center mb-4">
-            <span className="text-sm font-medium text-muted-foreground">진행 상황</span>
-            <span className="text-sm font-medium text-primary" data-testid="text-progress">
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
+                <span className="text-sm font-bold text-primary">{currentQuestion + 1}</span>
+              </span>
+              <span className="text-lg font-medium">{question.title}</span>
+            </div>
+            <span className="text-sm font-medium text-muted-foreground" data-testid="text-progress">
               {currentQuestion + 1} / {questions.length}
             </span>
           </div>
           <div className="w-full bg-muted rounded-full h-3">
             <div 
-              className="bg-gradient-to-r from-primary to-accent h-3 rounded-full progress-bar-fill" 
+              className="bg-gradient-to-r from-primary to-accent h-3 rounded-full transition-all duration-500" 
               style={{ width: `${progress}%` }}
               data-testid="progress-bar"
             />
@@ -297,42 +409,42 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
         </div>
 
         {/* Question Container */}
-        <div className="relative min-h-[400px]">
-          <div className="survey-card active bg-card p-8 rounded-2xl shadow-lg fade-in">
-            <div className="mb-8">
-              <h3 className="text-2xl font-bold mb-2" data-testid={`text-question-title-${question.id}`}>
-                {question.title}
-              </h3>
-              <p className="text-muted-foreground">{question.subtitle}</p>
-            </div>
-            <div className="space-y-4">
-              {renderQuestion()}
-            </div>
+        <div className="bg-card p-8 rounded-2xl shadow-lg mb-6">
+          <div className="mb-8">
+            <h3 className="text-2xl font-bold mb-2" data-testid={`text-question-title-${question.id}`}>
+              {question.title}
+            </h3>
+            {question.subtitle && (
+              <p className="text-muted-foreground text-lg">{question.subtitle}</p>
+            )}
+          </div>
+          <div>
+            {renderQuestion()}
           </div>
         </div>
 
         {/* Navigation */}
-        <div className="flex justify-between mt-8">
+        <div className="flex justify-between gap-4">
           <button
             onClick={handlePrev}
             disabled={currentQuestion === 0}
-            className="px-6 py-3 rounded-xl border-2 border-border hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-8 py-4 rounded-xl border-2 border-border hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-lg font-medium min-h-[56px]"
             data-testid="button-prev"
           >
-            <i className="fas fa-arrow-left mr-2"></i>이전
+            이전
           </button>
           <button
             onClick={handleNext}
             disabled={analyzeMutation.isPending}
-            className="px-8 py-3 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-8 py-4 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-lg font-medium min-h-[56px]"
             data-testid="button-next"
           >
             {analyzeMutation.isPending ? (
-              <>로딩 중...</>
+              "로딩 중..."
             ) : currentQuestion === questions.length - 1 ? (
-              <><i className="fas fa-chart-line mr-2"></i>결과 보기</>
+              "결과 보기"
             ) : (
-              <>다음<i className="fas fa-arrow-right ml-2"></i></>
+              "다음"
             )}
           </button>
         </div>

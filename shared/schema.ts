@@ -11,14 +11,15 @@ export const users = pgTable("users", {
 
 export const surveyResponses = pgTable("survey_responses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  birthDate: text("birth_date").notNull(),
+  hospitalVisits: text("hospital_visits").notNull(), // 3년 이내 병원/약국 방문 여부
   gender: text("gender").notNull(),
   region: text("region").notNull(),
-  premium: integer("premium").notNull(),
+  premiumRange: text("premium_range").notNull(), // 버튼 선택으로 변경
+  birthDate: text("birth_date").notNull(),
   insuranceTypes: jsonb("insurance_types").notNull(),
-  income: text("income"),
-  healthStatus: text("health_status"),
-  familySize: text("family_size"),
+  name: text("name").notNull(), // 이름 추가
+  phone: text("phone").notNull(), // 전화번호 추가
+  consultationTime: text("consultation_time").notNull(), // 상담 희망 시간대
   createdAt: timestamp("created_at").default(sql`now()`),
 });
 

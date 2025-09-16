@@ -8,6 +8,19 @@ import {
 } from "@shared/schema";
 import { insuranceData, regionFactor, calculateAgeGroup, calculateInsuranceScore } from "../client/src/lib/insurance-data";
 
+// Helper function to convert premium range to numeric value for calculations
+function premiumRangeToNumber(premiumRange: string): number {
+  switch (premiumRange) {
+    case 'under-50k': return 35000; // 5만원 이하 평균값
+    case '50k-100k': return 75000;  // 5~10만원 평균값
+    case '100k-150k': return 125000; // 10~15만원 평균값
+    case '150k-200k': return 175000; // 15~20만원 평균값
+    case '200k-300k': return 250000; // 20~30만원 평균값
+    case 'over-300k': return 350000; // 30만원 이상 평균값
+    default: return 150000; // 기본값
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   
   // Analyze survey response
@@ -26,21 +39,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const adjustedAvg = Math.round(peerData.avg * regionAdj);
       const adjustedMedian = Math.round(peerData.median * regionAdj);
-      const difference = validatedData.premium - adjustedAvg;
+      
+      // Convert premium range to numeric value for calculations
+      const premiumNumeric = premiumRangeToNumber(validatedData.premiumRange);
+      const difference = premiumNumeric - adjustedAvg;
       
       const year = parseInt(validatedData.birthDate.substring(0, 2));
       const fullYear = year > 50 ? 1900 + year : 2000 + year;
       const age = new Date().getFullYear() - fullYear;
       
       const score = calculateInsuranceScore(
-        validatedData.premium,
+        premiumNumeric,
         adjustedAvg,
         validatedData.insuranceTypes as string[],
         age,
-        validatedData.income || ''
+        '' // income is no longer collected
       );
       
-      // Generate recommendations
+      // Generate recommendations based on new fields
       const recommendations = [];
       if (difference > 20000) {
         recommendations.push("보험료가 평균보다 높습니다. 중복 보장을 확인해보세요.");
@@ -50,6 +66,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (age > 40 && !(validatedData.insuranceTypes as string[]).includes('life')) {
         recommendations.push("생명보험 추가를 검토해보세요.");
+      }
+      if (validatedData.hospitalVisits === 'yes') {
+        recommendations.push("최근 병원 방문 이력이 있으시니 건강보험 보장을 더 강화하는 것을 고려해보세요.");
       }
       
       // Save analysis result

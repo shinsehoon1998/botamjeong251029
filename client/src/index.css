@@ -220,3 +220,220 @@
     transform: translateY(0); 
   }
 }
+
+/* 모바일 최적화 스타일 */
+
+/* 터치 친화적 인터페이스 - 최소 44px 크기 보장 */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+
+/* 모바일 디바이스 최적화 */
+@media (max-width: 768px) {
+  /* 기본 폰트 크기 증가 - 가독성 향상 */
+  body {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  
+  /* 터치 영역 최적화 - 더 큰 터치 타겟 */
+  button, 
+  input[type="button"], 
+  input[type="submit"], 
+  .touch-target {
+    min-height: 48px;
+    padding: 14px 20px;
+    font-size: 17px;
+    border-radius: 12px;
+  }
+  
+  /* 입력 필드 최적화 */
+  input, 
+  select, 
+  textarea {
+    font-size: 16px; /* iOS Safari에서 줌 방지를 위한 최소 크기 */
+    min-height: 48px;
+    padding: 14px 18px;
+    border-radius: 12px;
+  }
+  
+  /* 라벨 및 선택 항목 최적화 */
+  label {
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    padding: 16px;
+    border-radius: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  /* 체크박스/라디오 버튼 크기 증가 */
+  input[type="checkbox"], 
+  input[type="radio"] {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    min-height: 22px;
+  }
+  
+  /* 질문 제목 텍스트 크기 향상 */
+  h1 { font-size: 2.25rem; line-height: 1.2; margin-bottom: 0.75rem; }
+  h2 { font-size: 1.875rem; line-height: 1.3; margin-bottom: 0.625rem; }
+  h3 { font-size: 1.625rem; line-height: 1.4; margin-bottom: 0.5rem; }
+  
+  /* 카드 패딩 조정 */
+  .survey-card,
+  .bg-card {
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  
+  /* 간격 조정 */
+  .space-y-4 > * + * {
+    margin-top: 1.25rem;
+  }
+  
+  .space-y-6 > * + * {
+    margin-top: 1.75rem;
+  }
+  
+  /* 네비게이션 버튼 크기 */
+  .navigation-buttons button {
+    min-height: 56px;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 16px 24px;
+  }
+  
+  /* 프로그레스 바 높이 증가 */
+  .progress-bar {
+    height: 8px;
+    border-radius: 4px;
+  }
+  
+  /* 카운터 그리드 모바일 최적화 */
+  .counter-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  
+  .counter-number {
+    font-size: 3rem;
+  }
+  
+  .counter-label {
+    font-size: 1rem;
+  }
+}
+
+/* 더 큰 화면에서 프리미엄 버튼 2열 유지 */
+@media (min-width: 768px) {
+  .premium-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+  
+  .counter-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* 호버 효과 - 터치 디바이스가 아닌 경우에만 */
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(42, 127, 126, 0.2);
+    transition: all 0.2s ease;
+  }
+  
+  .survey-option:hover {
+    background-color: hsl(var(--muted));
+    border-color: hsl(var(--primary));
+  }
+  
+  label:hover {
+    background-color: hsl(var(--muted) / 0.5);
+  }
+}
+
+/* 터치 디바이스 포커스 스타일 향상 */
+@media (hover: none) and (pointer: coarse) {
+  button:focus,
+  input:focus,
+  select:focus {
+    outline: 3px solid hsl(var(--primary));
+    outline-offset: 2px;
+    background-color: hsl(var(--primary) / 0.1);
+  }
+  
+  label:focus-within {
+    background-color: hsl(var(--primary) / 0.1);
+    border-color: hsl(var(--primary));
+  }
+  
+  /* 터치 활성 상태 */
+  button:active {
+    transform: scale(0.98);
+    transition: transform 0.1s ease;
+  }
+}
+
+/* 접근성 향상 - 모든 디바이스에서 포커스 가시성 */
+*:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
+/* 스크롤 동작 개선 */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 이모지 일관성 */
+.emoji {
+  font-size: 1.75em;
+  line-height: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  display: inline-block;
+}
+
+/* 안전 영역 고려 (iPhone X 등) */
+@supports (padding: max(0px)) {
+  .safe-area-inset {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* 다크 모드에서 터치 영역 향상 */
+.dark label {
+  border-color: hsl(var(--border));
+}
+
+.dark label:hover {
+  background-color: hsl(var(--muted) / 0.3);
+}
+
+/* 로딩 상태 시각화 */
+.loading {
+  opacity: 0.6;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* 애니메이션 성능 최적화 */
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.gpu-accelerated {
+  transform: translateZ(0);
+  will-change: transform;
+}
