@@ -1,0 +1,1174 @@
+# 보탐정 (보험 탐정) - Replit 배포 가이드
+
+## 📁 프로젝트 구조
+```
+botamjeong/
+├── index.js          # Express 서버
+├── package.json      # 프로젝트 설정
+├── .env             # 환경변수
+├── public/          # 정적 파일
+│   ├── index.html   # 메인 HTML
+│   ├── style.css    # 스타일시트
+│   └── script.js    # 클라이언트 JS
+└── README.md        # 프로젝트 문서
+```
+
+## 1️⃣ package.json
+```json
+{
+  "name": "botamjeong",
+  "version": "1.0.0",
+  "description": "AI 보험 탐정 서비스 - 숨은 보험금 찾기",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.3",
+    "body-parser": "^1.20.2"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
+  }
+}
+```
+
+## 2️⃣ index.js (서버)
+```javascript
+const express = require('express');
+const cors = require('cors');
+const bodyParser = require('body-parser');
+require('dotenv').config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// 미들웨어
+app.use(cors());
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.static('public'));
+
+// 보험 데이터 (실제로는 DB에서 가져옴)
+const insuranceData = {
+  male: {
+    '20-24': { avg: 72000, median: 65000, min: 30000, max: 150000, coverage: { health: 0.62, life: 0.18, damage: 0.25, third: 0.08 } },
+    '25-29': { avg: 98000, median: 85000, min: 40000, max: 200000, coverage: { health: 0.71, life: 0.32, damage: 0.35, third: 0.15 } },
+    '30-34': { avg: 142000, median: 130000, min: 60000, max: 280000, coverage: { health: 0.78, life: 0.48, damage: 0.42, third: 0.22 } },
+    '35-39': { avg: 185000, median: 170000, min: 80000, max: 350000, coverage: { health: 0.82, life: 0.65, damage: 0.48, third: 0.28 } },
+    '40-44': { avg: 225000, median: 210000, min: 100000, max: 420000, coverage: { health: 0.85, life: 0.72, damage: 0.52, third: 0.32 } },
+    '45-49': { avg: 268000, median: 250000, min: 120000, max: 500000, coverage: { health: 0.83, life: 0.78, damage: 0.55, third: 0.35 } },
+    '50-54': { avg: 295000, median: 280000, min: 140000, max: 550000, coverage: { health: 0.80, life: 0.82, damage: 0.58, third: 0.38 } },
+    '55-59': { avg: 312000, median: 300000, min: 150000, max: 600000, coverage: { health: 0.75, life: 0.85, damage: 0.60, third: 0.40 } },
+    '60+': { avg: 285000, median: 270000, min: 130000, max: 550000, coverage: { health: 0.68, life: 0.88, damage: 0.55, third: 0.35 } }
+  },
+  female: {
+    '20-24': { avg: 68000, median: 60000, min: 25000, max: 140000, coverage: { health: 0.68, life: 0.22, damage: 0.20, third: 0.05 } },
+    '25-29': { avg: 92000, median: 80000, min: 35000, max: 180000, coverage: { health: 0.75, life: 0.38, damage: 0.28, third: 0.10 } },
+    '30-34': { avg: 128000, median: 115000, min: 50000, max: 250000, coverage: { health: 0.82, life: 0.52, damage: 0.35, third: 0.15 } },
+    '35-39': { avg: 165000, median: 150000, min: 70000, max: 320000, coverage: { health: 0.85, life: 0.68, damage: 0.40, third: 0.20 } },
+    '40-44': { avg: 198000, median: 185000, min: 90000, max: 380000, coverage: { health: 0.87, life: 0.75, damage: 0.45, third: 0.25 } },
+    '45-49': { avg: 235000, median: 220000, min: 110000, max: 450000, coverage: { health: 0.85, life: 0.80, damage: 0.48, third: 0.28 } },
+    '50-54': { avg: 258000, median: 245000, min: 120000, max: 480000, coverage: { health: 0.82, life: 0.83, damage: 0.50, third: 0.30 } },
+    '55-59': { avg: 275000, median: 260000, min: 130000, max: 520000, coverage: { health: 0.78, life: 0.85, damage: 0.52, third: 0.32 } },
+    '60+': { avg: 252000, median: 240000, min: 110000, max: 480000, coverage: { health: 0.70, life: 0.87, damage: 0.48, third: 0.28 } }
+  }
+};
+
+const regionFactor = {
+  '서울': 1.15, '경기': 1.08, '인천': 1.05, '부산': 1.02,
+  '대구': 0.98, '광주': 0.96, '대전': 0.99, '울산': 1.03,
+  '세종': 1.06, '강원': 0.92, '충북': 0.93, '충남': 0.95,
+  '전북': 0.91, '전남': 0.90, '경북': 0.92, '경남': 0.94, '제주': 0.97
+};
+
+// API 엔드포인트
+
+// 분석 요청
+app.post('/api/analyze', (req, res) => {
+  const userData = req.body;
+  
+  // 나이 계산
+  const birthYear = parseInt('19' + userData.birthDate.substring(0, 2));
+  const currentYear = new Date().getFullYear();
+  let age = currentYear - birthYear;
+  
+  if (age > 100) {
+    age = currentYear - (birthYear + 100);
+  }
+  
+  // 연령대 그룹
+  let ageGroup;
+  if (age < 25) ageGroup = '20-24';
+  else if (age < 30) ageGroup = '25-29';
+  else if (age < 35) ageGroup = '30-34';
+  else if (age < 40) ageGroup = '35-39';
+  else if (age < 45) ageGroup = '40-44';
+  else if (age < 50) ageGroup = '45-49';
+  else if (age < 55) ageGroup = '50-54';
+  else if (age < 60) ageGroup = '55-59';
+  else ageGroup = '60+';
+  
+  const genderKey = userData.gender === 'male' ? 'male' : 'female';
+  const peerData = insuranceData[genderKey][ageGroup];
+  const regionAdj = regionFactor[userData.region] || 1.0;
+  
+  const adjustedAvg = Math.round(peerData.avg * regionAdj);
+  const adjustedMedian = Math.round(peerData.median * regionAdj);
+  
+  // 점수 계산
+  const userPremium = userData.premium;
+  const premiumRatio = userPremium / adjustedAvg;
+  let score = 50;
+  
+  if (premiumRatio < 0.5) score -= 10;
+  else if (premiumRatio < 0.8) score += 15;
+  else if (premiumRatio < 1.2) score += 20;
+  else if (premiumRatio < 1.5) score += 5;
+  else score -= 15;
+  
+  // 보장 점수
+  if (userData.insuranceTypes.includes('health')) score += 12;
+  if (userData.insuranceTypes.includes('life')) score += 10;
+  if (userData.insuranceTypes.includes('damage')) score += 8;
+  
+  score = Math.min(100, Math.max(0, Math.round(score)));
+  
+  res.json({
+    success: true,
+    analysis: {
+      age,
+      ageGroup,
+      userPremium,
+      peerAverage: adjustedAvg,
+      peerMedian: adjustedMedian,
+      difference: userPremium - adjustedAvg,
+      score,
+      region: userData.region,
+      peerData
+    }
+  });
+});
+
+// 리드 저장
+app.post('/api/lead', (req, res) => {
+  const leadData = req.body;
+  
+  // 실제로는 DB에 저장
+  console.log('New lead:', leadData);
+  
+  // 여기에 이메일 알림, CRM 연동 등 추가 가능
+  
+  res.json({
+    success: true,
+    message: '상담 신청이 완료되었습니다.'
+  });
+});
+
+// 서버 시작
+app.listen(PORT, () => {
+  console.log(`🕵️ 보탐정 서버가 포트 ${PORT}에서 실행 중입니다.`);
+});
+```
+
+## 3️⃣ public/index.html
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>보탐정 - AI 보험 탐정 서비스</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 헤더 -->
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <div class="logo-icon">🕵️</div>
+                <span>보탐정</span>
+            </div>
+            <nav>
+                <span class="tagline">AI 보험 탐정 서비스</span>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 히어로 섹션 -->
+    <section class="hero" id="heroSection">
+        <div class="hero-badge">🔍 숨은 보험금 찾기</div>
+        <h1>
+            내가 놓치고 있는 보장은 없는지<br>
+            <span class="hero-highlight">보탐정</span>이 찾아드립니다
+        </h1>
+        <p class="hero-subtitle">AI 보험 탐정이 당신의 보험료를 분석해드려요</p>
+        <button class="start-button" onclick="startSurvey()">무료 보험 탐정 시작하기</button>
+        
+        <div class="counter-section">
+            <div class="counter-grid">
+                <div class="counter-item">
+                    <div class="counter-number">3분</div>
+                    <div class="counter-label">간단한 진단</div>
+                </div>
+                <div class="counter-item">
+                    <div class="counter-number">10만+</div>
+                    <div class="counter-label">분석 데이터</div>
+                </div>
+                <div class="counter-item">
+                    <div class="counter-number">98%</div>
+                    <div class="counter-label">만족도</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 설문 컨테이너 -->
+    <div class="survey-container" id="surveyContainer">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 12.5%"></div>
+        </div>
+        <div id="questionContainer"></div>
+        <div class="navigation-buttons">
+            <button class="nav-button prev" onclick="prevQuestion()">이전</button>
+            <button class="nav-button next" onclick="nextQuestion()">다음</button>
+        </div>
+    </div>
+
+    <!-- 결과 페이지 -->
+    <div class="result-container" id="resultContainer">
+        <!-- 동적으로 생성됩니다 -->
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+```
+
+## 4️⃣ public/style.css
+```css
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary-teal: #2A7F7E;
+    --light-teal: #5BA4A3;
+    --accent-yellow: #FFB84D;
+    --beige-bg: #F5E6D3;
+    --dark-text: #2C3E50;
+    --white: #FFFFFF;
+    --gray-light: #F8F9FA;
+    --gray-medium: #6C757D;
+}
+
+body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #F5E6D3 0%, #FFFFFF 100%);
+    color: var(--dark-text);
+    line-height: 1.6;
+}
+
+/* 헤더 */
+.header {
+    background: var(--white);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    position: fixed;
+    width: 100%;
+    top: 0;
+    z-index: 1000;
+}
+
+.nav-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--primary-teal);
+}
+
+.logo-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--light-teal);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.tagline {
+    color: var(--gray-medium);
+    font-size: 0.9rem;
+}
+
+/* 히어로 섹션 */
+.hero {
+    margin-top: 80px;
+    padding: 4rem 2rem;
+    text-align: center;
+    background: linear-gradient(135deg, var(--beige-bg) 0%, rgba(255, 255, 255, 0.9) 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero::before {
+    content: "🔍";
+    position: absolute;
+    font-size: 200px;
+    opacity: 0.05;
+    top: -50px;
+    right: -50px;
+    transform: rotate(-15deg);
+}
+
+.hero-badge {
+    display: inline-block;
+    background: var(--accent-yellow);
+    color: var(--dark-text);
+    padding: 0.5rem 1.5rem;
+    border-radius: 30px;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+.hero h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    color: var(--dark-text);
+    margin-bottom: 1rem;
+    line-height: 1.2;
+}
+
+.hero-highlight {
+    color: var(--primary-teal);
+    position: relative;
+}
+
+.hero-highlight::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    left: 0;
+    right: 0;
+    height: 15px;
+    background: var(--accent-yellow);
+    opacity: 0.3;
+    z-index: -1;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    color: var(--gray-medium);
+    margin-bottom: 2rem;
+}
+
+.start-button {
+    background: linear-gradient(135deg, var(--primary-teal) 0%, var(--light-teal) 100%);
+    color: white;
+    border: none;
+    padding: 1.2rem 3rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(42, 127, 126, 0.3);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.start-button::before {
+    content: "🔍";
+    position: absolute;
+    font-size: 100px;
+    opacity: 0.1;
+    right: -20px;
+    top: -30px;
+}
+
+.start-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(42, 127, 126, 0.4);
+}
+
+/* 카운터 섹션 */
+.counter-section {
+    background: var(--white);
+    padding: 2rem;
+    border-radius: 20px;
+    margin: 2rem auto;
+    max-width: 600px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.counter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    text-align: center;
+}
+
+.counter-item {
+    position: relative;
+}
+
+.counter-number {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--primary-teal);
+}
+
+.counter-label {
+    font-size: 0.9rem;
+    color: var(--gray-medium);
+    margin-top: 0.5rem;
+}
+
+/* 설문 폼 */
+.survey-container {
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background: var(--white);
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    display: none;
+}
+
+.survey-container.active {
+    display: block;
+    animation: slideIn 0.5s ease;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.progress-bar {
+    height: 8px;
+    background: var(--gray-light);
+    border-radius: 10px;
+    margin-bottom: 2rem;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-teal) 0%, var(--light-teal) 100%);
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+
+.question-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.question-number {
+    background: var(--beige-bg);
+    color: var(--primary-teal);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.question-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--dark-text);
+    flex: 1;
+}
+
+.option-grid {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.option-button {
+    background: var(--gray-light);
+    border: 2px solid transparent;
+    padding: 1.5rem;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.option-button:hover {
+    background: var(--beige-bg);
+    border-color: var(--primary-teal);
+    transform: translateX(5px);
+}
+
+.option-button.selected {
+    background: var(--primary-teal);
+    color: white;
+    border-color: var(--primary-teal);
+}
+
+.option-icon {
+    font-size: 2rem;
+}
+
+.option-text {
+    flex: 1;
+}
+
+.option-title {
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 0.25rem;
+}
+
+.option-desc {
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+.input-group {
+    margin-bottom: 2rem;
+}
+
+.input-field {
+    width: 100%;
+    padding: 1rem;
+    border: 2px solid var(--gray-light);
+    border-radius: 10px;
+    font-size: 1.1rem;
+    transition: all 0.3s ease;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: var(--primary-teal);
+    box-shadow: 0 0 0 3px rgba(42, 127, 126, 0.1);
+}
+
+.navigation-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2rem;
+}
+
+.nav-button {
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 30px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.nav-button.prev {
+    background: var(--gray-light);
+    color: var(--dark-text);
+}
+
+.nav-button.next {
+    background: var(--primary-teal);
+    color: white;
+}
+
+.nav-button:hover {
+    transform: translateY(-2px);
+}
+
+/* 결과 페이지 */
+.result-container {
+    max-width: 800px;
+    margin: 2rem auto;
+    padding: 2rem;
+    display: none;
+}
+
+.result-container.active {
+    display: block;
+    animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.score-card {
+    background: linear-gradient(135deg, var(--primary-teal) 0%, var(--light-teal) 100%);
+    color: white;
+    padding: 3rem;
+    border-radius: 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.score-card::before {
+    content: "🕵️";
+    position: absolute;
+    font-size: 150px;
+    opacity: 0.1;
+    right: -30px;
+    bottom: -30px;
+}
+
+.score-display {
+    font-size: 5rem;
+    font-weight: 800;
+    margin: 1rem 0;
+}
+
+.score-label {
+    font-size: 1.5rem;
+    opacity: 0.9;
+}
+
+.analysis-card {
+    background: white;
+    padding: 2rem;
+    border-radius: 15px;
+    margin-bottom: 1rem;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.analysis-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.analysis-icon {
+    width: 50px;
+    height: 50px;
+    background: var(--beige-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.analysis-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.comparison-bar {
+    background: var(--gray-light);
+    height: 40px;
+    border-radius: 20px;
+    position: relative;
+    overflow: hidden;
+    margin: 1rem 0;
+}
+
+.comparison-fill {
+    position: absolute;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-yellow) 0%, var(--primary-teal) 100%);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 1rem;
+    color: white;
+    font-weight: 700;
+}
+
+.cta-section {
+    background: linear-gradient(135deg, var(--accent-yellow) 0%, rgba(255, 184, 77, 0.8) 100%);
+    padding: 2rem;
+    border-radius: 20px;
+    text-align: center;
+    margin-top: 2rem;
+}
+
+.cta-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--dark-text);
+    margin-bottom: 1rem;
+}
+
+.cta-button {
+    background: var(--dark-text);
+    color: white;
+    border: none;
+    padding: 1rem 3rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.cta-button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+/* 반응형 */
+@media (max-width: 768px) {
+    .hero h1 {
+        font-size: 2rem;
+    }
+    
+    .counter-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .option-grid {
+        grid-template-columns: 1fr;
+    }
+}
+```
+
+## 5️⃣ public/script.js
+```javascript
+// 전역 변수
+let currentQuestion = 1;
+const totalQuestions = 8;
+let surveyData = {
+    hospitalVisit: null,
+    gender: null,
+    region: null,
+    premium: null,
+    birthDate: null,
+    insuranceTypes: [],
+    name: null,
+    phone: null,
+    consultTime: null
+};
+
+// 질문 데이터
+const questions = [
+    {
+        id: 1,
+        title: "3년 이내에 병원이나 약국에 간 적이 있나요?",
+        type: "boolean",
+        options: [
+            { value: 'yes', icon: '🏥', title: '네, 있어요', desc: '정기 검진, 감기 등 포함' },
+            { value: 'no', icon: '💪', title: '아니요, 없어요', desc: '아주 건강합니다' }
+        ]
+    },
+    {
+        id: 2,
+        title: "성별을 선택해주세요",
+        type: "select",
+        options: [
+            { value: 'male', icon: '👨', title: '남성' },
+            { value: 'female', icon: '👩', title: '여성' }
+        ]
+    },
+    {
+        id: 3,
+        title: "거주 중인 지역을 선택해주세요",
+        type: "dropdown",
+        options: ['서울', '경기', '인천', '부산', '대구', '광주', '대전', '울산', '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주']
+    },
+    {
+        id: 4,
+        title: "매달 납부 중인 전체 보험료는?",
+        type: "premium",
+        options: [
+            { value: 50000, icon: '💵', title: '5만원 이하' },
+            { value: 100000, icon: '💴', title: '5~10만원' },
+            { value: 150000, icon: '💶', title: '10~15만원' },
+            { value: 200000, icon: '💷', title: '15~20만원' },
+            { value: 250000, icon: '💰', title: '20~30만원' },
+            { value: 300000, icon: '💎', title: '30만원 이상' }
+        ]
+    },
+    {
+        id: 5,
+        title: "생년월일을 입력해주세요",
+        type: "birth",
+        placeholder: "예: 900101"
+    },
+    {
+        id: 6,
+        title: "가입한 보험을 모두 선택해주세요",
+        type: "multi-select",
+        options: [
+            { value: 'health', icon: '🏥', title: '실손보험', desc: '병원비, 약제비 보장' },
+            { value: 'life', icon: '💎', title: '생명보험', desc: '사망, 질병 보장' },
+            { value: 'damage', icon: '🛡️', title: '손해보험', desc: '재산, 상해 보장' },
+            { value: 'third', icon: '🤝', title: '제3자보험', desc: '배상책임 보장' },
+            { value: 'none', icon: '❌', title: '보험 없음', desc: '현재 미가입' }
+        ]
+    },
+    {
+        id: 7,
+        title: "숨은 보험금 찾기 결과 받기",
+        type: "contact"
+    },
+    {
+        id: 8,
+        title: "무료 상담 희망 시간대",
+        type: "consultation",
+        options: [
+            { value: 'morning', icon: '🌅', title: '오전', desc: '9시-12시' },
+            { value: 'afternoon', icon: '☀️', title: '오후', desc: '12시-18시' },
+            { value: 'evening', icon: '🌙', title: '저녁', desc: '18시-21시' },
+            { value: 'none', icon: '❌', title: '상담 원하지 않음' }
+        ]
+    }
+];
+
+// 설문 시작
+function startSurvey() {
+    document.getElementById('heroSection').style.display = 'none';
+    document.getElementById('surveyContainer').classList.add('active');
+    renderQuestion();
+}
+
+// 질문 렌더링
+function renderQuestion() {
+    const question = questions[currentQuestion - 1];
+    let html = `
+        <div class="question-header">
+            <div class="question-number">${question.id}</div>
+            <h2 class="question-title">${question.title}</h2>
+        </div>
+    `;
+
+    if (question.type === 'dropdown') {
+        html += `
+            <div class="input-group">
+                <select class="input-field" id="regionSelect" onchange="surveyData.region = this.value">
+                    <option value="">지역을 선택하세요</option>
+                    ${question.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                </select>
+            </div>
+        `;
+    } else if (question.type === 'birth') {
+        html += `
+            <div class="input-group">
+                <input type="text" class="input-field" id="birthInput" placeholder="${question.placeholder}" maxlength="6" pattern="[0-9]{6}">
+                <p style="color: var(--gray-medium); font-size: 0.9rem; margin-top: 0.5rem;">
+                    생년월일 6자리를 입력해주세요 (예: 1990년 1월 1일 → 900101)
+                </p>
+            </div>
+        `;
+    } else if (question.type === 'contact') {
+        html += `
+            <div class="input-group">
+                <input type="text" class="input-field" id="nameInput" placeholder="이름" style="margin-bottom: 1rem;">
+                <input type="tel" class="input-field" id="phoneInput" placeholder="010-0000-0000">
+                <p style="color: var(--gray-medium); font-size: 0.9rem; margin-top: 0.5rem;">
+                    🔒 개인정보는 안전하게 보호됩니다
+                </p>
+            </div>
+        `;
+    } else {
+        html += '<div class="option-grid">';
+        question.options.forEach(opt => {
+            const onclick = question.type === 'multi-select' ? 
+                `toggleInsurance(this, '${opt.value}')` : 
+                `selectOption(this, '${opt.value}')`;
+            
+            html += `
+                <button class="option-button" onclick="${onclick}">
+                    <span class="option-icon">${opt.icon}</span>
+                    <div class="option-text">
+                        <div class="option-title">${opt.title}</div>
+                        ${opt.desc ? `<div class="option-desc">${opt.desc}</div>` : ''}
+                    </div>
+                </button>
+            `;
+        });
+        html += '</div>';
+    }
+
+    document.getElementById('questionContainer').innerHTML = html;
+    updateProgress();
+}
+
+// 옵션 선택
+function selectOption(button, value) {
+    button.parentElement.querySelectorAll('.option-button').forEach(btn => {
+        btn.classList.remove('selected');
+    });
+    button.classList.add('selected');
+    
+    switch(currentQuestion) {
+        case 1: surveyData.hospitalVisit = value; break;
+        case 2: surveyData.gender = value; break;
+        case 4: surveyData.premium = value; break;
+        case 8: surveyData.consultTime = value; break;
+    }
+}
+
+// 보험 토글
+function toggleInsurance(button, type) {
+    if (type === 'none') {
+        button.parentElement.querySelectorAll('.option-button').forEach(btn => {
+            btn.classList.remove('selected');
+        });
+        button.classList.add('selected');
+        surveyData.insuranceTypes = ['none'];
+    } else {
+        const noneButton = Array.from(button.parentElement.querySelectorAll('.option-button'))
+            .find(btn => btn.onclick && btn.onclick.toString().includes("'none'"));
+        if (noneButton) {
+            noneButton.classList.remove('selected');
+        }
+        
+        button.classList.toggle('selected');
+        if (button.classList.contains('selected')) {
+            surveyData.insuranceTypes = surveyData.insuranceTypes.filter(t => t !== 'none');
+            surveyData.insuranceTypes.push(type);
+        } else {
+            surveyData.insuranceTypes = surveyData.insuranceTypes.filter(t => t !== type);
+        }
+    }
+}
+
+// 다음 질문
+function nextQuestion() {
+    // 데이터 저장
+    if (currentQuestion === 3) {
+        const region = document.getElementById('regionSelect')?.value;
+        if (!region) {
+            alert('지역을 선택해주세요');
+            return;
+        }
+        surveyData.region = region;
+    } else if (currentQuestion === 5) {
+        const birth = document.getElementById('birthInput')?.value;
+        if (!birth || birth.length !== 6) {
+            alert('생년월일 6자리를 입력해주세요');
+            return;
+        }
+        surveyData.birthDate = birth;
+    } else if (currentQuestion === 7) {
+        surveyData.name = document.getElementById('nameInput')?.value;
+        surveyData.phone = document.getElementById('phoneInput')?.value;
+    }
+
+    if (currentQuestion < totalQuestions) {
+        currentQuestion++;
+        renderQuestion();
+    } else {
+        showResults();
+    }
+}
+
+// 이전 질문
+function prevQuestion() {
+    if (currentQuestion > 1) {
+        currentQuestion--;
+        renderQuestion();
+    }
+}
+
+// 진행률 업데이트
+function updateProgress() {
+    const progress = (currentQuestion / totalQuestions) * 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+}
+
+// 결과 표시
+async function showResults() {
+    document.getElementById('surveyContainer').style.display = 'none';
+    
+    // API 호출
+    const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(surveyData)
+    });
+    
+    const result = await response.json();
+    
+    if (result.success) {
+        displayAnalysis(result.analysis);
+    }
+    
+    // 리드 저장
+    if (surveyData.name && surveyData.phone) {
+        await fetch('/api/lead', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(surveyData)
+        });
+    }
+}
+
+// 분석 결과 표시
+function displayAnalysis(analysis) {
+    const resultHtml = `
+        <div class="score-card">
+            <div class="score-label">🕵️ 보탐정 분석 완료!</div>
+            <div class="score-display">${analysis.score}점</div>
+            <div class="score-label">${getScoreLabel(analysis.score)}</div>
+        </div>
+        
+        <!-- 결과 상세 내용... -->
+    `;
+    
+    document.getElementById('resultContainer').innerHTML = resultHtml;
+    document.getElementById('resultContainer').classList.add('active');
+}
+
+// 점수 라벨
+function getScoreLabel(score) {
+    if (score >= 90) return '매우 우수한 보험 구성입니다!';
+    if (score >= 70) return '양호한 보험 구성입니다';
+    if (score >= 50) return '개선이 필요한 부분이 있습니다';
+    return '전문가 상담이 시급합니다';
+}
+```
+
+## 6️⃣ .env (환경변수)
+```
+PORT=3000
+NODE_ENV=production
+```
+
+## 7️⃣ Replit 배포 방법
+
+### 1. Replit 계정 생성 및 로그인
+- https://replit.com 접속
+- 계정 생성 또는 로그인
+
+### 2. 새 Repl 생성
+- "Create Repl" 클릭
+- Template: "Node.js" 선택
+- Title: "botamjeong" 입력
+- "Create Repl" 클릭
+
+### 3. 파일 업로드
+- 위의 모든 파일을 각각 생성
+- 폴더 구조에 맞게 배치
+- public 폴더 생성 후 HTML, CSS, JS 파일 추가
+
+### 4. 패키지 설치
+- Shell 탭에서 실행:
+```bash
+npm install express cors body-parser dotenv
+npm install --save-dev nodemon
+```
+
+### 5. 실행
+- "Run" 버튼 클릭
+- 또는 Shell에서: `npm start`
+
+### 6. 도메인 설정 (선택사항)
+- Replit에서 제공하는 URL 사용
+- 또는 커스텀 도메인 연결 가능
+
+## 8️⃣ 추가 기능 구현 (선택사항)
+
+### 데이터베이스 연동
+```javascript
+// MongoDB 연동 예시
+const mongoose = require('mongoose');
+
+// 스키마 정의
+const LeadSchema = new mongoose.Schema({
+    name: String,
+    phone: String,
+    birthDate: String,
+    gender: String,
+    region: String,
+    premium: Number,
+    insuranceTypes: [String],
+    score: Number,
+    createdAt: { type: Date, default: Date.now }
+});
+
+const Lead = mongoose.model('Lead', LeadSchema);
+```
+
+### 이메일 알림
+```javascript
+// Nodemailer 설정
+const nodemailer = require('nodemailer');
+
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+});
+
+// 이메일 발송
+async function sendLeadNotification(leadData) {
+    const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: 'admin@botamjeong.com',
+        subject: '새로운 상담 신청',
+        html: `
+            <h2>새로운 보험 상담 신청</h2>
+            <p>이름: ${leadData.name}</p>
+            <p>전화번호: ${leadData.phone}</p>
+            <p>점수: ${leadData.score}</p>
+        `
+    };
+    
+    await transporter.sendMail(mailOptions);
+}
+```
+
+## 9️⃣ 모니터링 및 분석
+
+### Google Analytics 추가
+```html
+<!-- index.html의 <head>에 추가 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=GA_MEASUREMENT_ID"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'GA_MEASUREMENT_ID');
+</script>
+```
+
+## 🚀 배포 완료!
+
+이제 Replit에서 "보탐정" 서비스가 실행됩니다.
+URL은: https://botamjeong.[username].repl.co 형태로 제공됩니다.
+
+필요시 추가 기능 구현이나 커스터마이징이 가능합니다!
+```
