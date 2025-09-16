@@ -670,6 +670,8 @@ function setupTriggers() {
  */
 function testConnection() {
   try {
+    Logger.log('🧪 테스트 함수 시작');
+    
     // 테스트 데이터
     const testPayload = {
       surveyId: 'TEST_' + Date.now(),
@@ -696,27 +698,46 @@ function testConnection() {
       }
     };
     
+    Logger.log('📝 테스트 데이터:', JSON.stringify(testPayload, null, 2));
+    
     // 설문 완료 테스트
+    Logger.log('🔄 설문 완료 테스트 시작');
     const surveyResult = handleSurveyComplete(testPayload);
-    Logger.log('설문 저장 테스트:', surveyResult);
+    Logger.log('✅ 설문 저장 테스트 결과:', surveyResult);
     
     // 전화 문의 테스트  
+    Logger.log('🔄 전화 문의 테스트 시작');
     const phoneResult = handlePhoneInquiry({
       surveyId: testPayload.surveyId,
       name: testPayload.name,
       method: 'test_button',
       page: '/results'
     });
-    Logger.log('전화 문의 테스트:', phoneResult);
+    Logger.log('📞 전화 문의 테스트 결과:', phoneResult);
     
     // 통계 조회 테스트
+    Logger.log('🔄 통계 조회 테스트 시작');
     const statsResult = getStatistics();
-    Logger.log('통계 조회 테스트:', statsResult.success);
+    Logger.log('📊 통계 조회 테스트 결과:', statsResult.success);
     
-    return '모든 테스트가 성공적으로 완료되었습니다!';
+    Logger.log('🎉 모든 테스트 완료');
+    return {
+      success: true,
+      message: '모든 테스트가 성공적으로 완료되었습니다!',
+      results: {
+        survey: surveyResult,
+        phone: phoneResult,
+        stats: statsResult
+      }
+    };
     
   } catch (error) {
     Logger.log('❌ 테스트 오류: ' + error.toString());
-    throw error;
+    Logger.log('❌ 오류 스택: ' + error.stack);
+    return {
+      success: false,
+      error: error.message,
+      stack: error.stack
+    };
   }
 }

@@ -13,16 +13,23 @@ const GOOGLE_APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
 
 // 구글 스프레드시트로 데이터 전송하는 함수
 async function sendToGoogleSheets(action: string, payload: any) {
+  console.log(`🚀 구글 시트 전송 시작 - Action: ${action}`);
+  console.log('📝 전송할 데이터:', JSON.stringify(payload, null, 2));
+  
   if (!GOOGLE_APPS_SCRIPT_URL) {
     console.warn('⚠️ GOOGLE_APPS_SCRIPT_URL이 설정되지 않았습니다. 구글 시트 연동을 건너뜁니다.');
     return { success: false, message: 'Google Apps Script URL not configured' };
   }
+
+  console.log(`🔗 구글 앱스 스크립트 URL: ${GOOGLE_APPS_SCRIPT_URL}`);
 
   try {
     const requestData = {
       action,
       payload
     };
+
+    console.log('📤 전송 요청 데이터:', JSON.stringify(requestData, null, 2));
 
     const response = await fetch(GOOGLE_APPS_SCRIPT_URL, {
       method: 'POST',
@@ -32,16 +39,21 @@ async function sendToGoogleSheets(action: string, payload: any) {
       body: JSON.stringify(requestData)
     });
 
+    console.log(`📥 응답 상태: ${response.status} (${response.statusText})`);
+
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorText = await response.text();
+      console.error('❌ 응답 내용:', errorText);
+      throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
     }
 
     const result = await response.json();
-    console.log(`✅ 구글 시트 전송 성공 (${action}):`, result.message || 'OK');
+    console.log(`✅ 구글 시트 전송 성공 (${action}):`, result);
     return result;
 
   } catch (error) {
     console.error(`❌ 구글 시트 전송 실패 (${action}):`, error);
+    console.error('❌ 오류 스택:', error instanceof Error ? error.stack : 'No stack available');
     return { 
       success: false, 
       error: error instanceof Error ? error.message : 'Unknown error' 
@@ -129,7 +141,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         recommendations
       });
 
-      // 🔗 구글 스프레드시트로 데이터 전송 (백그라운드에서 실행)
+      // 🔗 구글 스프레드시트로 데이터 전송
       const googleSheetsPayload = {
         surveyId: surveyResponse.id,
         hospitalVisits: validatedData.hospitalVisits,
@@ -152,14 +164,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       };
 
-      // 비동기로 전송 (응답 속도에 영향 주지 않음)
-      setImmediate(async () => {
-        try {
-          await sendToGoogleSheets('survey_complete', googleSheetsPayload);
-        } catch (error) {
-          console.error('백그라운드 구글 시트 전송 오류:', error);
-        }
-      });
+      // 즉시 전송 (디버깅용)
+      try {
+        const googleResult = await sendToGoogleSheets('survey_complete', googleSheetsPayload);
+        console.log('🎯 구글 시트 연동 결과:', googleResult);
+      } catch (error) {
+        console.error('🚨 구글 시트 연동 오류:', error);
+      }
       
       res.json({
         success: true,
@@ -235,14 +246,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         page: '/results'
       };
 
-      // 비동기로 전송 (응답 속도에 영향 주지 않음)
-      setImmediate(async () => {
-        try {
-          await sendToGoogleSheets('phone_inquiry', phoneLogPayload);
-        } catch (error) {
-          console.error('전화 버튼 클릭 로그 전송 오류:', error);
-        }
-      });
+      // 즉시 전송 (디버깅용)
+      try {
+        const phoneResult = await sendToGoogleSheets('phone_inquiry', phoneLogPayload);
+        console.log('📞 전화 로그 연동 결과:', phoneResult);
+      } catch (error) {
+        console.error('📞 전화 로그 연동 오류:', error);
+      }
 
       res.json({
         success: true,
