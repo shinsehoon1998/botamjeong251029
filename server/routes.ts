@@ -240,6 +240,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get survey responses (for admin)
+  app.get("/api/survey-responses", async (req, res) => {
+    try {
+      const surveyResponses = await storage.getAllSurveyResponses();
+      res.json({ success: true, data: surveyResponses });
+    } catch (error) {
+      console.error('Get survey responses error:', error);
+      res.status(500).json({ 
+        success: false, 
+        message: '설문 응답 목록을 불러오는 중 오류가 발생했습니다.' 
+      });
+    }
+  });
+
   // 전화 버튼 클릭 로그 API
   app.post("/api/phone-log", async (req, res) => {
     try {

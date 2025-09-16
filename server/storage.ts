@@ -13,7 +13,7 @@ import {
   consultationRequests
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -24,6 +24,7 @@ export interface IStorage {
   // Survey response methods
   createSurveyResponse(surveyResponse: InsertSurveyResponse): Promise<SurveyResponse>;
   getSurveyResponse(id: string): Promise<SurveyResponse | undefined>;
+  getAllSurveyResponses(): Promise<SurveyResponse[]>;
   
   // Analysis result methods
   createAnalysisResult(analysisResult: InsertAnalysisResult): Promise<AnalysisResult>;
@@ -64,6 +65,10 @@ export class DatabaseStorage implements IStorage {
   async getSurveyResponse(id: string): Promise<SurveyResponse | undefined> {
     const [surveyResponse] = await db.select().from(surveyResponses).where(eq(surveyResponses.id, id));
     return surveyResponse || undefined;
+  }
+
+  async getAllSurveyResponses(): Promise<SurveyResponse[]> {
+    return await db.select().from(surveyResponses).orderBy(desc(surveyResponses.createdAt));
   }
 
   async createAnalysisResult(insertAnalysisResult: InsertAnalysisResult): Promise<AnalysisResult> {

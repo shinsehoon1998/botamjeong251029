@@ -13,6 +13,11 @@ export default function AdminDashboard() {
     refetchInterval: 30000 // Refresh every 30 seconds
   }) as { data: { success: boolean; data: any[] } | undefined; isLoading: boolean };
 
+  const { data: surveyResponses, isLoading: isLoadingSurveys } = useQuery({
+    queryKey: ['/api/survey-responses'],
+    refetchInterval: 30000 // Refresh every 30 seconds
+  }) as { data: { success: boolean; data: any[] } | undefined; isLoading: boolean };
+
   const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleString('ko-KR');
   };
@@ -42,17 +47,77 @@ export default function AdminDashboard() {
             <p className="text-muted-foreground">상담 신청 및 사용자 분석 관리</p>
           </div>
           <div className="flex items-center gap-4">
-            <Badge variant="secondary" data-testid="total-consultations">
+            <Badge variant="secondary" data-testid="total-surveys">
+              총 설문 응답: {surveyResponses?.data?.length || 0}건
+            </Badge>
+            <Badge variant="outline" data-testid="total-consultations">
               총 상담 신청: {consultations?.data?.length || 0}건
             </Badge>
           </div>
         </div>
 
-        <Tabs defaultValue="consultations" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="surveys" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="surveys">설문 응답 관리</TabsTrigger>
             <TabsTrigger value="consultations">상담 신청 관리</TabsTrigger>
             <TabsTrigger value="analytics">사용자 분석</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="surveys" className="space-y-6">
+            <div className="grid gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    📊 설문 응답 목록
+                    <Badge variant="outline">{surveyResponses?.data?.length || 0}건</Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {surveyResponses?.data?.length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground">
+                        설문 응답이 없습니다.
+                      </div>
+                    ) : (
+                      surveyResponses?.data?.map((response: any) => (
+                        <Card 
+                          key={response.id} 
+                          className="cursor-pointer hover:shadow-md transition-shadow"
+                          data-testid={`survey-${response.id}`}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex justify-between items-start">
+                              <div className="space-y-2">
+                                <div className="font-semibold text-lg" data-testid="survey-name">
+                                  {response.name || '익명'}
+                                </div>
+                                <div className="text-muted-foreground">
+                                  📱 {response.phone || '미제공'}
+                                </div>
+                                <div className="text-sm text-muted-foreground space-y-1">
+                                  <div>🏠 {response.region} · {response.gender === 'male' ? '👨 남성' : '👩 여성'}</div>
+                                  <div>💰 {response.premiumRange} · {response.hospitalVisits === 'yes' ? '🏥 병원방문 있음' : '💪 건강함'}</div>
+                                  <div>🛡️ {Array.isArray(response.insuranceTypes) ? response.insuranceTypes.join(', ') : response.insuranceTypes}</div>
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <Badge variant="secondary" data-testid="survey-date">
+                                  {formatDate(response.createdAt)}
+                                </Badge>
+                                <div className="text-sm text-muted-foreground mt-1">
+                                  ID: {response.id.slice(0, 8)}
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
 
           <TabsContent value="consultations" className="space-y-6">
             <div className="grid gap-6">
