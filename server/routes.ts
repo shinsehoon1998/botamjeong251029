@@ -211,6 +211,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const consultationRequest = await storage.createConsultationRequest(validatedData);
       
       console.log('New consultation request:', consultationRequest);
+
+      // 🔗 구글 스프레드시트로 상담 신청 데이터 전송
+      const consultationPayload = {
+        requestId: consultationRequest.id,
+        name: consultationRequest.name,
+        phone: consultationRequest.phone,
+        preferredTime: consultationRequest.preferredTime,
+        privacyConsent: consultationRequest.privacyConsent,
+        surveyResponseId: consultationRequest.surveyResponseId,
+        createdAt: consultationRequest.createdAt
+      };
+
+      // 즉시 전송
+      try {
+        const googleResult = await sendToGoogleSheets('consultation_request', consultationPayload);
+        console.log('📞 상담 신청 구글 시트 연동 결과:', googleResult);
+      } catch (error) {
+        console.error('📞 상담 신청 구글 시트 연동 오류:', error);
+      }
       
       res.json({
         success: true,
