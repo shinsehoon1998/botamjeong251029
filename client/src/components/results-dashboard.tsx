@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import ConsultationModal from "./consultation-modal";
 
 interface ResultsDashboardProps {
   analysisResult: any;
@@ -7,7 +6,6 @@ interface ResultsDashboardProps {
 }
 
 export default function ResultsDashboard({ analysisResult, surveyData }: ResultsDashboardProps) {
-  const [showConsultationModal, setShowConsultationModal] = useState(false);
   const [animatedScore, setAnimatedScore] = useState(0);
 
   useEffect(() => {
@@ -230,26 +228,26 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
           </div>
         </div>
 
-        {/* Consultation CTA */}
+        {/* Phone CTA */}
         <div className="bg-gradient-to-br from-primary via-primary to-primary/90 p-10 rounded-3xl text-center text-white relative overflow-hidden shadow-2xl">
           <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/10 to-transparent"></div>
           <div className="relative z-10">
-            <h3 className="text-4xl font-black mb-6 drop-shadow-lg">🎯 무료 전문 상담 받기</h3>
-            <p className="text-xl mb-10 text-white/95 font-medium max-w-2xl mx-auto">보험 전문가가 개인 맞춤 최적화 방안을 제시해드립니다</p>
+            <h3 className="text-4xl font-black mb-6 drop-shadow-lg">📞 전문가 바로 상담</h3>
+            <p className="text-xl mb-10 text-white/95 font-medium max-w-2xl mx-auto">보험 전문가와 바로 통화하여 맞춤 상담을 받아보세요</p>
             
-            <button 
-              onClick={() => setShowConsultationModal(true)}
-              className="bg-white text-primary px-10 py-5 rounded-full font-black text-xl hover:bg-opacity-95 transition-all shadow-2xl hover:scale-105 active:scale-95"
-              data-testid="button-consultation"
+            <a 
+              href="tel:1660-2426"
+              className="inline-block bg-white text-primary px-10 py-5 rounded-full font-black text-xl hover:bg-opacity-95 transition-all shadow-2xl hover:scale-105 active:scale-95"
+              data-testid="button-phone-call"
             >
-              <i className="fas fa-phone mr-3"></i>
-              무료 상담 신청하기
-            </button>
+              <i className="fas fa-phone-alt mr-3"></i>
+              전문가 바로 전화하기
+            </a>
             
             <div className="flex justify-center gap-12 mt-10 text-white/90">
               <div className="flex items-center gap-2">
                 <i className="fas fa-check text-accent"></i>
-                <span className="font-semibold">100% 무료</span>
+                <span className="font-semibold">즉시 연결</span>
               </div>
               <div className="flex items-center gap-2">
                 <i className="fas fa-check text-accent"></i>
@@ -257,18 +255,17 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
               </div>
               <div className="flex items-center gap-2">
                 <i className="fas fa-check text-accent"></i>
-                <span className="font-semibold">맞춤 설계</span>
+                <span className="font-semibold">맞춤 상담</span>
               </div>
+            </div>
+            
+            <div className="mt-8 text-2xl font-bold text-accent">
+              ☎️ 1660-2426
             </div>
           </div>
         </div>
       </div>
 
-      <ConsultationModal 
-        isOpen={showConsultationModal}
-        onClose={() => setShowConsultationModal(false)}
-        surveyResponseId={analysisResult?.surveyResponseId}
-      />
     </div>
   );
 }
