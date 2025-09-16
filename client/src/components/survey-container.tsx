@@ -179,7 +179,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       return true;
     }
 
-    if (!answer || (Array.isArray(answer) && answer.length === 0)) {
+    if (!answer || (Array.isArray(answer) && answer.length === 0) || answer === '') {
       toast({
         variant: "destructive",
         title: "입력 필요",
@@ -201,16 +201,32 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
     } else {
       // Submit survey
       const surveyData = {
-        hospitalVisits: answers.hospitalVisits,
-        gender: answers.gender,
-        region: answers.region,
-        premiumRange: answers.premiumRange,
-        birthDate: answers.birthDate,
-        insuranceTypes: Array.isArray(answers.insuranceTypes) ? answers.insuranceTypes : [answers.insuranceTypes],
-        name: answers.name,
-        phone: answers.phone,
-        consultationTime: answers.consultationTime
+        hospitalVisits: answers.hospitalVisits || '',
+        gender: answers.gender || '',
+        region: answers.region || '',
+        premiumRange: answers.premiumRange || '',
+        birthDate: answers.birthDate || '',
+        insuranceTypes: Array.isArray(answers.insuranceTypes) ? answers.insuranceTypes : (answers.insuranceTypes ? [answers.insuranceTypes] : []),
+        name: answers.name || '',
+        phone: answers.phone || '',
+        consultationTime: answers.consultationTime || ''
       };
+      
+      // 필수 필드 검증
+      const requiredFields = ['hospitalVisits', 'gender', 'region', 'premiumRange', 'birthDate', 'name', 'phone', 'consultationTime'] as const;
+      const missingFields = requiredFields.filter(field => {
+        const value = surveyData[field as keyof typeof surveyData];
+        return !value || value === '' || (Array.isArray(value) && value.length === 0);
+      });
+      
+      if (missingFields.length > 0) {
+        toast({
+          variant: "destructive",
+          title: "입력 필요",
+          description: `다음 항목을 확인해주세요: ${missingFields.join(', ')}`
+        });
+        return;
+      }
       
       analyzeMutation.mutate(surveyData);
     }
@@ -376,9 +392,22 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
               <input
                 type="tel"
                 placeholder="010-0000-0000"
+                maxLength={13}
                 className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background"
                 value={answers.phone || ''}
-                onChange={(e) => handleInputChange('phone', e.target.value)}
+                onChange={(e) => {
+                  let value = e.target.value.replace(/[^0-9]/g, '');
+                  if (value.length > 11) value = value.slice(0, 11);
+                  
+                  // 자동 하이픈 처리
+                  if (value.length >= 7) {
+                    value = value.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
+                  } else if (value.length >= 3) {
+                    value = value.replace(/(\d{3})(\d{0,4})/, '$1-$2');
+                  }
+                  
+                  handleInputChange('phone', value);
+                }}
                 data-testid="input-phone"
               />
             </div>
@@ -420,7 +449,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
               <span className="text-lg font-medium">{question.title}</span>
             </div>
             <span className="text-sm font-medium text-muted-foreground" data-testid="text-progress">
-              {currentQuestion + 1} / {questions.length}
+              {Math.round(progress)}%
             </span>
           </div>
           <div className="w-full bg-muted rounded-full h-3">
