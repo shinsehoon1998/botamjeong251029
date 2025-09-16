@@ -25,6 +25,7 @@ export interface IStorage {
   createSurveyResponse(surveyResponse: InsertSurveyResponse): Promise<SurveyResponse>;
   getSurveyResponse(id: string): Promise<SurveyResponse | undefined>;
   getAllSurveyResponses(): Promise<SurveyResponse[]>;
+  getSurveyResponseByPhone(phone: string): Promise<SurveyResponse | undefined>;
   
   // Analysis result methods
   createAnalysisResult(analysisResult: InsertAnalysisResult): Promise<AnalysisResult>;
@@ -69,6 +70,11 @@ export class DatabaseStorage implements IStorage {
 
   async getAllSurveyResponses(): Promise<SurveyResponse[]> {
     return await db.select().from(surveyResponses).orderBy(desc(surveyResponses.createdAt));
+  }
+
+  async getSurveyResponseByPhone(phone: string): Promise<SurveyResponse | undefined> {
+    const [surveyResponse] = await db.select().from(surveyResponses).where(eq(surveyResponses.phone, phone));
+    return surveyResponse || undefined;
   }
 
   async createAnalysisResult(insertAnalysisResult: InsertAnalysisResult): Promise<AnalysisResult> {

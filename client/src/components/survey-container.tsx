@@ -98,6 +98,13 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const { toast } = useToast();
 
+  const checkPhoneMutation = useMutation({
+    mutationFn: async (phone: string) => {
+      const response = await apiRequest('POST', '/api/check-phone', { phone });
+      return response.json();
+    }
+  });
+
   const analyzeMutation = useMutation({
     mutationFn: async (surveyData: any) => {
       const response = await apiRequest('POST', '/api/analyze', surveyData);
@@ -227,8 +234,35 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
         });
         return;
       }
-      
-      analyzeMutation.mutate(surveyData);
+
+      // 전화번호 중복 확인
+      checkPhoneMutation.mutate(surveyData.phone, {
+        onSuccess: (phoneCheckResult) => {
+          if (phoneCheckResult.isDuplicate) {
+            toast({
+              variant: "destructive",
+              title: "중복된 전화번호",
+              description: `${phoneCheckResult.message}\n기존 등록자: ${phoneCheckResult.existingData?.name || '알 수 없음'}`
+            });
+          } else if (phoneCheckResult.success) {
+            // 중복이 아니면 설문 분석 진행
+            analyzeMutation.mutate(surveyData);
+          } else {
+            toast({
+              variant: "destructive",
+              title: "확인 실패",
+              description: phoneCheckResult.message || "전화번호 확인 중 오류가 발생했습니다."
+            });
+          }
+        },
+        onError: () => {
+          toast({
+            variant: "destructive",
+            title: "확인 실패",
+            description: "전화번호 확인 중 오류가 발생했습니다. 다시 시도해주세요."
+          });
+        }
+      });
     }
   };
 
@@ -498,12 +532,14 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
           </button>
           <button
             onClick={handleNext}
-            disabled={analyzeMutation.isPending}
+            disabled={analyzeMutation.isPending || checkPhoneMutation.isPending}
             className="flex-1 px-8 py-4 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-lg font-medium min-h-[56px]"
             data-testid="button-next"
           >
-            {analyzeMutation.isPending ? (
-              "로딩 중..."
+            {checkPhoneMutation.isPending ? (
+              "전화번호 확인 중..."
+            ) : analyzeMutation.isPending ? (
+              "분석 중..."
             ) : currentQuestion === questions.length - 1 ? (
               "결과 보기"
             ) : (
