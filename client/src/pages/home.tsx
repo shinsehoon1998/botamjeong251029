@@ -1,21 +1,11 @@
-import { useState } from "react";
+import { useLocation } from "wouter";
 import HeroSection from "@/components/hero-section";
-import SurveyContainer from "@/components/survey-container";
-import ResultsDashboard from "@/components/results-dashboard";
 
 export default function Home() {
-  const [currentView, setCurrentView] = useState<'hero' | 'survey' | 'results'>('hero');
-  const [surveyData, setSurveyData] = useState<any>(null);
-  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const [, navigate] = useLocation();
 
   const startSurvey = () => {
-    setCurrentView('survey');
-  };
-
-  const handleSurveyComplete = (data: any, result: any) => {
-    setSurveyData(data);
-    setAnalysisResult(result);
-    setCurrentView('results');
+    navigate('/insure');
   };
 
   return (
@@ -68,9 +58,7 @@ export default function Home() {
         </div>
       </header>
 
-      {currentView === 'hero' && <HeroSection onStartSurvey={startSurvey} />}
-      {currentView === 'survey' && <SurveyContainer onComplete={handleSurveyComplete} />}
-      {currentView === 'results' && <ResultsDashboard analysisResult={analysisResult} surveyData={surveyData} />}
+      <HeroSection onStartSurvey={startSurvey} />
     </div>
   );
 }
