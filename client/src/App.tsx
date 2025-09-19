@@ -10,8 +10,9 @@ import NotFound from "@/pages/not-found";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/insure" component={Home} />
       <Route path="/admin" component={AdminDashboard} />
+      <Route path="/" component={() => <Home />} />
       <Route component={NotFound} />
     </Switch>
   );
