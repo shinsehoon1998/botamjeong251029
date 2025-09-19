@@ -1,0 +1,73 @@
+**
+ * CRM으로 데이터를 전송하는 주 함수
+ */
+function sendToCRM() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('진단데이터'); // 시트 이름을 명시하는 것이 더 안전합니다.
+  if (!sheet) {
+    Logger.log('\'진단데이터\' 시트를 찾을 수 없습니다.');
+    return;
+  }
+  
+  const lastRow = sheet.getLastRow();
+  // 데이터가 헤더만 있거나 비어있으면 함수를 종료합니다.
+  if (lastRow <= 1) return; 
+
+  const rowData = sheet.getRange(lastRow, 1, 1, sheet.getLastColumn()).getValues()[0];
+
+  // [수정] 배열 인덱스는 0부터 시작하므로 15번째 컬럼(O열)은 rowData[14] 입니다.
+  const crmSent = rowData[14]; 
+  if (crmSent === "yes" || crmSent === "sending") return;
+
+  // 15번째 컬럼(O열)에 "sending" 상태를 먼저 기록합니다.
+  sheet.getRange(lastRow, 15).setValue("sending");
+
+  // 전화번호 정제 및 형식화
+  const telRange = sheet.getRange(lastRow, 3);
+  const rawTel = telRange.getValue();
+  
+  let tel = String(rawTel)
+    .replace(/^p:/i, '')
+    .replace(/^\+82/, '0')
+    .replace(/[^0-9]/g, "");
+
+  if (tel.length === 10 && tel.startsWith('10')) { // '010'이 아닌 '10'으로 시작하는 경우
+    tel = '0' + tel;
+    sheet.getRange(lastRow, 3).setValue(tel);
+  }
+
+  const name = rowData[1];
+  // [개선] 템플릿 리터럴을 사용하여 가독성을 높였습니다.
+  const memo2 = `빅데이터:${rowData[0]}, 이름:${rowData[1]}, 연락처:${rowData[2]}, 직업:${rowData[3]}, 월소득:${rowData[4]}, 총채무:${rowData[5]}, 총자산:${rowData[6]}, 결혼상태:${rowData[7]}, 자녀유무:${rowData[8]}, 예상탕감액:${rowData[9]}, 탕감률:${rowData[10]}, AI승인확률:${rowData[11]}, 추천제도:${rowData[12]}`;
+
+  const payload = {
+    mode: "db_ins",
+    key: "315e2fa5ad",
+    tel: tel,
+    name: name,
+    memo2: memo2
+  };
+
+  const options = {
+    method: "post",
+    contentType: "application/x-www-form-urlencoded",
+    payload: payload
+  };
+
+  try {
+    const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
+    const response = UrlFetchApp.fetch("https://jcrm2504.mycafe24.com/crm/api.php", options);
+    const resultText = response.getContentText();
+    const result = JSON.parse(resultText);
+
+    if (result.result_code === "0" || result.result_code === 0) {
+      sheet.getRange(lastRow, 15).setValue("yes"); // 15번째 컬럼(O열)
+      sheet.getRange(lastRow, 16).setValue(now);   // 16번째 컬럼(P열)
+    } else {
+      sheet.getRange(lastRow, 15).setValue("fail"); // 실패 상태 기록
+      Logger.log(`전송 실패 (행 ${lastRow}): 코드 ${result.result_code}, 메시지: ${result.result_msg}`);
+    }
+  } catch (e) {
+    sheet.getRange(lastRow, 15).setValue("fail"); // 실패 상태 기록
+    Logger.log(`전송 실패 (행 ${lastRow}): ${e.message}`);
+  }
+}

@@ -14,6 +14,10 @@
 const SPREADSHEET_ID = '1YgaUh70gLugjYcIV_y6jN1R96aEbEcRNb4Sr5OSkOdw';
 const BOTAMJEONG_URL = 'https://botamjeong.replit.app';
 
+// CRM 연동 설정
+const CRM_API_URL = 'https://jcrm2504.mycafe24.com/crm/api.php';
+const CRM_API_KEY = '315e2fa5ad';
+
 // 시트 이름들
 const SHEETS = {
   SURVEY: '설문_응답',
@@ -42,10 +46,11 @@ function setupInitialSheet() {
       surveySheet = ss.insertSheet(SHEETS.SURVEY);
     }
     
-    // 설문 응답 헤더
+    // 설문 응답 헤더 (CRM 연동 컬럼 추가)
     const surveyHeaders = [
       '응답시간', 'ID', '병원방문', '성별', '지역', '보험료구간', 
-      '생년월일', '보험종류', '이름', '전화번호', '상담시간', '점수', '평균보험료'
+      '생년월일', '보험종류', '이름', '전화번호', '상담시간', '점수', '평균보험료',
+      'CRM전송상태', 'CRM전송시간'
     ];
     
     if (surveySheet.getLastRow() === 0) {
@@ -167,6 +172,19 @@ function doPost(e) {
         
       case 'get_stats':
         result = getStatistics();
+        break;
+        
+      case 'send_crm':
+        const surveyId = payload.surveyId || null;
+        result = sendToCRM(surveyId);
+        break;
+        
+      case 'send_all_crm':
+        result = sendAllToCRM();
+        break;
+        
+      case 'check_crm':
+        result = checkCRMStatus();
         break;
         
       default:
@@ -301,6 +319,15 @@ function handleSurveyComplete(payload) {
     }
     
     Logger.log(`✅ 설문 데이터 저장 완료: ${surveyId}`);
+    
+    // CRM 자동 전송 (비동기)
+    try {
+      const crmResult = sendToCRM(surveyId);
+      Logger.log(`🔄 CRM 자동 전송 결과: ${JSON.stringify(crmResult)}`);
+    } catch (crmError) {
+      Logger.log(`⚠️ CRM 자동 전송 실패: ${crmError.message}`);
+      // CRM 전송 실패해도 설문 저장은 성공으로 처리
+    }
     
     return {
       success: true,
@@ -601,6 +628,292 @@ function generateId() {
 }
 
 /**
+ * CRM으로 데이터를 전송하는 주 함수
+ */
+function sendToCRM(targetSurveyId = null) {
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName(SHEETS.SURVEY);
+    
+    if (!sheet) {
+      throw new Error('설문_응답 시트를 찾을 수 없습니다.');
+    }
+    
+    const lastRow = sheet.getLastRow();
+    if (lastRow <= 1) {
+      return { success: false, message: '전송할 데이터가 없습니다.' };
+    }
+
+    let targetRow = lastRow;
+    let rowData;
+
+    // 특정 surveyId가 지정된 경우 해당 행 찾기
+    if (targetSurveyId) {
+      const allData = sheet.getDataRange().getValues();
+      for (let i = 1; i < allData.length; i++) {
+        if (allData[i][1] === targetSurveyId) { // ID 컬럼
+          targetRow = i + 1;
+          rowData = allData[i];
+          break;
+        }
+      }
+      if (!rowData) {
+        throw new Error(`설문 ID ${targetSurveyId}를 찾을 수 없습니다.`);
+      }
+    } else {
+      // 최신 행 데이터 가져오기
+      rowData = sheet.getRange(targetRow, 1, 1, sheet.getLastColumn()).getValues()[0];
+    }
+
+    // CRM 전송 상태 확인 (14번째 컬럼, 인덱스 13)
+    const crmSent = rowData[13]; 
+    if (crmSent === "yes" || crmSent === "sending") {
+      return { success: false, message: '이미 CRM에 전송되었거나 전송 중입니다.' };
+    }
+
+    // CRM 전송 중 상태로 변경
+    sheet.getRange(targetRow, 14).setValue("sending");
+
+    // 전화번호 정제 및 형식화
+    let tel = String(rowData[9] || '') // 전화번호 컬럼
+      .replace(/^p:/i, '')
+      .replace(/^\+82/, '0')
+      .replace(/[^0-9]/g, "");
+
+    if (tel.length === 10 && tel.startsWith('10')) {
+      tel = '0' + tel;
+      sheet.getRange(targetRow, 10).setValue(tel); // 정제된 번호로 업데이트
+    }
+
+    const name = rowData[8] || ''; // 이름 컬럼
+
+    // 보탐정 데이터를 memo2로 구성
+    const memo2 = `보탐정분석결과 - ` +
+      `응답시간:${rowData[0]}, ` +
+      `설문ID:${rowData[1]}, ` +
+      `병원방문:${rowData[2]}, ` +
+      `성별:${rowData[3]}, ` +
+      `지역:${rowData[4]}, ` +
+      `보험료구간:${rowData[5]}, ` +
+      `생년월일:${rowData[6]}, ` +
+      `보험종류:${rowData[7]}, ` +
+      `이름:${rowData[8]}, ` +
+      `전화번호:${rowData[9]}, ` +
+      `상담시간:${rowData[10]}, ` +
+      `분석점수:${rowData[11]}, ` +
+      `평균보험료:${rowData[12]}`;
+
+    const payload = {
+      mode: "db_ins",
+      key: CRM_API_KEY,
+      tel: tel,
+      name: name,
+      memo2: memo2
+    };
+
+    const options = {
+      method: "post",
+      contentType: "application/x-www-form-urlencoded",
+      payload: payload
+    };
+
+    Logger.log(`📤 CRM 전송 데이터: ${JSON.stringify(payload)}`);
+
+    const response = UrlFetchApp.fetch(CRM_API_URL, options);
+    const resultText = response.getContentText();
+    
+    Logger.log(`📥 CRM 응답: ${resultText}`);
+    
+    const result = JSON.parse(resultText);
+    const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
+
+    if (result.result_code === "0" || result.result_code === 0) {
+      // 성공
+      sheet.getRange(targetRow, 14).setValue("yes");     // CRM전송상태
+      sheet.getRange(targetRow, 15).setValue(now);       // CRM전송시간
+      
+      Logger.log(`✅ CRM 전송 성공 (행 ${targetRow}): ${name} - ${tel}`);
+      
+      return {
+        success: true,
+        message: 'CRM 전송이 완료되었습니다.',
+        row: targetRow,
+        name: name,
+        tel: tel,
+        timestamp: now
+      };
+    } else {
+      // 실패
+      sheet.getRange(targetRow, 14).setValue("fail");
+      
+      Logger.log(`❌ CRM 전송 실패 (행 ${targetRow}): 코드 ${result.result_code}, 메시지: ${result.result_msg}`);
+      
+      return {
+        success: false,
+        message: `CRM 전송 실패: ${result.result_msg}`,
+        error_code: result.result_code,
+        row: targetRow
+      };
+    }
+
+  } catch (error) {
+    Logger.log(`❌ CRM 전송 중 오류: ${error.message}`);
+    
+    // 오류 발생 시 상태를 fail로 변경
+    try {
+      const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+      const sheet = ss.getSheetByName(SHEETS.SURVEY);
+      const lastRow = sheet.getLastRow();
+      sheet.getRange(lastRow, 14).setValue("fail");
+    } catch (e) {
+      Logger.log(`❌ 상태 업데이트 실패: ${e.message}`);
+    }
+    
+    return {
+      success: false,
+      message: `CRM 전송 오류: ${error.message}`,
+      error: error.toString()
+    };
+  }
+}
+
+/**
+ * 수동 CRM 전송 함수 (관리자용)
+ */
+function sendAllToCRM() {
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName(SHEETS.SURVEY);
+    
+    if (!sheet) {
+      throw new Error('설문_응답 시트를 찾을 수 없습니다.');
+    }
+    
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0];
+    const rows = data.slice(1);
+    
+    let successCount = 0;
+    let failCount = 0;
+    const results = [];
+    
+    // CRM전송상태 컬럼 인덱스 찾기
+    const crmStatusIndex = headers.indexOf('CRM전송상태');
+    
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const surveyId = row[1]; // ID 컬럼
+      const crmStatus = row[crmStatusIndex];
+      
+      // 이미 전송된 것은 스킵
+      if (crmStatus === 'yes') {
+        continue;
+      }
+      
+      const result = sendToCRM(surveyId);
+      results.push({
+        surveyId: surveyId,
+        result: result
+      });
+      
+      if (result.success) {
+        successCount++;
+      } else {
+        failCount++;
+      }
+      
+      // API 호출 간격 (1초 대기)
+      Utilities.sleep(1000);
+    }
+    
+    Logger.log(`📊 일괄 CRM 전송 완료: 성공 ${successCount}건, 실패 ${failCount}건`);
+    
+    return {
+      success: true,
+      message: `일괄 CRM 전송 완료: 성공 ${successCount}건, 실패 ${failCount}건`,
+      successCount: successCount,
+      failCount: failCount,
+      details: results
+    };
+    
+  } catch (error) {
+    Logger.log(`❌ 일괄 CRM 전송 오류: ${error.message}`);
+    return {
+      success: false,
+      message: `일괄 CRM 전송 오류: ${error.message}`,
+      error: error.toString()
+    };
+  }
+}
+
+/**
+ * CRM 전송 상태 확인 함수
+ */
+function checkCRMStatus() {
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName(SHEETS.SURVEY);
+    
+    if (!sheet) {
+      throw new Error('설문_응답 시트를 찾을 수 없습니다.');
+    }
+    
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0];
+    const rows = data.slice(1);
+    
+    // CRM전송상태 컬럼 인덱스 찾기
+    const crmStatusIndex = headers.indexOf('CRM전송상태');
+    
+    if (crmStatusIndex === -1) {
+      return {
+        success: false,
+        message: 'CRM전송상태 컬럼을 찾을 수 없습니다. setupInitialSheet()를 다시 실행하세요.'
+      };
+    }
+    
+    let totalCount = rows.length;
+    let sentCount = 0;
+    let failCount = 0;
+    let pendingCount = 0;
+    
+    rows.forEach(row => {
+      const status = row[crmStatusIndex];
+      switch (status) {
+        case 'yes':
+          sentCount++;
+          break;
+        case 'fail':
+          failCount++;
+          break;
+        default:
+          pendingCount++;
+          break;
+      }
+    });
+    
+    return {
+      success: true,
+      data: {
+        total: totalCount,
+        sent: sentCount,
+        failed: failCount,
+        pending: pendingCount,
+        sentRate: totalCount > 0 ? Math.round((sentCount / totalCount) * 100) : 0
+      }
+    };
+    
+  } catch (error) {
+    Logger.log(`❌ CRM 상태 확인 오류: ${error.message}`);
+    return {
+      success: false,
+      message: `CRM 상태 확인 오류: ${error.message}`,
+      error: error.toString()
+    };
+  }
+}
+
+/**
  * 테스트 함수 - 스크립트 작동 확인용
  */
 function testConnection() {
@@ -667,8 +980,18 @@ function testConnection() {
     const statsResult = getStatistics();
     Logger.log('✅ 통계 조회 테스트 결과:', statsResult);
     
+    // CRM 전송 테스트
+    Logger.log('🔄 CRM 전송 테스트 시작');
+    const crmResult = sendToCRM(testPayload.surveyId);
+    Logger.log('✅ CRM 전송 테스트 결과:', crmResult);
+    
+    // CRM 상태 확인 테스트
+    Logger.log('🔄 CRM 상태 확인 테스트 시작');
+    const crmStatusResult = checkCRMStatus();
+    Logger.log('✅ CRM 상태 확인 테스트 결과:', crmStatusResult);
+    
     Logger.log('🎉 모든 테스트 완료!');
-    return '모든 기능이 정상적으로 작동합니다.';
+    return '모든 기능(CRM 연동 포함)이 정상적으로 작동합니다.';
     
   } catch (error) {
     Logger.log('❌ 테스트 오류: ' + error.toString());
