@@ -131,6 +131,9 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
     }
   });
 
+  // 로딩 상태 관리
+  const isLoading = checkPhoneMutation.isPending || analyzeMutation.isPending;
+
   const handleInputChange = (questionId: string, value: any) => {
     setAnswers(prev => ({
       ...prev,
@@ -296,14 +299,18 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
             <input
               type="text"
               maxLength={6}
-              className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none text-center font-mono bg-background"
+              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none text-center font-mono bg-background transition-opacity ${
+                isLoading ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
               placeholder={question.placeholder}
               value={answers[question.id] || ''}
               onChange={(e) => {
+                if (isLoading) return;
                 let value = e.target.value.replace(/[^0-9]/g, '');
                 if (value.length > 6) value = value.slice(0, 6);
                 handleInputChange(question.id, value);
               }}
+              disabled={isLoading}
               data-testid={`input-${question.id}`}
             />
           </div>
@@ -313,9 +320,15 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
         return (
           <div className="space-y-4">
             <select
-              className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background"
+              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+                isLoading ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
               value={answers[question.id] || ''}
-              onChange={(e) => handleInputChange(question.id, e.target.value)}
+              onChange={(e) => {
+                if (isLoading) return;
+                handleInputChange(question.id, e.target.value);
+              }}
+              disabled={isLoading}
               data-testid={`select-${question.id}`}
             >
               <option value="">지역을 선택하세요</option>
@@ -332,11 +345,17 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
             {question.options?.map((option: any) => (
               <button
                 key={option.value}
-                onClick={() => handleInputChange(question.id, option.value)}
+                onClick={() => {
+                  if (isLoading) return;
+                  handleInputChange(question.id, option.value);
+                }}
+                disabled={isLoading}
                 className={`flex flex-col items-center gap-2 p-6 border-2 rounded-xl transition-all min-h-[120px] ${
                   answers[question.id] === option.value
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-input hover:bg-muted/50'
+                } ${
+                  isLoading ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
                 data-testid={`button-${question.id}-${option.value}`}
               >
@@ -353,10 +372,12 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
             {question.options?.map((option: any) => (
               <label 
                 key={option.value} 
-                className={`flex items-center gap-4 p-6 border-2 rounded-xl cursor-pointer transition-all min-h-[80px] ${
+                className={`flex items-center gap-4 p-6 border-2 rounded-xl transition-all min-h-[80px] ${
                   answers[question.id] === option.value
                     ? 'border-primary bg-primary/10'
                     : 'border-input hover:bg-muted/50'
+                } ${
+                  isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
                 }`}
               >
                 <input
@@ -364,7 +385,11 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                   name={question.id}
                   value={option.value}
                   checked={answers[question.id] === option.value}
-                  onChange={(e) => handleInputChange(question.id, e.target.value)}
+                  onChange={(e) => {
+                    if (isLoading) return;
+                    handleInputChange(question.id, e.target.value);
+                  }}
+                  disabled={isLoading}
                   className="w-5 h-5 text-primary"
                   data-testid={`radio-${question.id}-${option.value}`}
                 />
@@ -386,10 +411,12 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
             {question.options?.map((option: any) => (
               <label 
                 key={option.value} 
-                className={`flex items-center gap-4 p-6 border-2 rounded-xl cursor-pointer transition-all min-h-[80px] ${
+                className={`flex items-center gap-4 p-6 border-2 rounded-xl transition-all min-h-[80px] ${
                   Array.isArray(answers[question.id]) && answers[question.id].includes(option.value)
                     ? 'border-primary bg-primary/10'
                     : 'border-input hover:bg-muted/50'
+                } ${
+                  isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
                 }`}
               >
                 <input
@@ -397,6 +424,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                   value={option.value}
                   checked={Array.isArray(answers[question.id]) && answers[question.id].includes(option.value)}
                   onChange={(e) => {
+                    if (isLoading) return;
                     const currentValues = Array.isArray(answers[question.id]) ? answers[question.id] : [];
                     if (e.target.checked) {
                       // Handle "none" option exclusively
@@ -411,6 +439,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                       handleInputChange(question.id, currentValues.filter((v: string) => v !== option.value));
                     }
                   }}
+                  disabled={isLoading}
                   className="w-5 h-5 text-primary rounded"
                   data-testid={`checkbox-${question.id}-${option.value}`}
                 />
@@ -431,18 +460,27 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
               <input
                 type="text"
                 placeholder="이름"
-                className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background"
+                className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+                  isLoading ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
                 value={answers.name || ''}
-                onChange={(e) => handleInputChange('name', e.target.value)}
+                onChange={(e) => {
+                  if (isLoading) return;
+                  handleInputChange('name', e.target.value);
+                }}
+                disabled={isLoading}
                 data-testid="input-name"
               />
               <input
                 type="tel"
                 placeholder="010-0000-0000"
                 maxLength={13}
-                className="w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background"
+                className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+                  isLoading ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
                 value={answers.phone || ''}
                 onChange={(e) => {
+                  if (isLoading) return;
                   let value = e.target.value.replace(/[^0-9]/g, '');
                   if (value.length > 11) value = value.slice(0, 11);
                   
@@ -455,6 +493,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                   
                   handleInputChange('phone', value);
                 }}
+                disabled={isLoading}
                 data-testid="input-phone"
               />
             </div>
@@ -464,7 +503,11 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                 type="checkbox"
                 id="privacy-consent"
                 checked={privacyConsent}
-                onChange={(e) => setPrivacyConsent(e.target.checked)}
+                onChange={(e) => {
+                  if (isLoading) return;
+                  setPrivacyConsent(e.target.checked);
+                }}
+                disabled={isLoading}
                 className="w-5 h-5 text-primary rounded mt-1"
                 data-testid="checkbox-privacy-consent"
               />
@@ -484,7 +527,23 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-4 px-4">
+    <div className="min-h-screen bg-slate-50 py-4 px-4 relative">
+      {/* 로딩 오버레이 */}
+      {analyzeMutation.isPending && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" data-testid="loading-overlay">
+          <div className="bg-card p-8 rounded-2xl shadow-xl max-w-md mx-4">
+            <div className="flex flex-col items-center gap-4">
+              <Loader2 className="h-12 w-12 animate-spin text-primary" />
+              <div className="text-center">
+                <h3 className="text-xl font-semibold mb-2">AI 분석 중...</h3>
+                <p className="text-muted-foreground">보험 분석 결과를 생성하고 있습니다</p>
+                <p className="text-sm text-muted-foreground mt-1">(약 3-5초)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
       <div className="max-w-2xl mx-auto">
         {/* Progress Header */}
         <div className="bg-card p-6 rounded-2xl shadow-lg mb-6">
@@ -537,7 +596,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
         <div className="flex justify-between gap-4">
           <button
             onClick={handlePrev}
-            disabled={currentQuestion === 0}
+            disabled={currentQuestion === 0 || isLoading}
             className="px-8 py-4 rounded-xl border-2 border-border hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-lg font-medium min-h-[56px]"
             data-testid="button-prev"
           >
@@ -545,19 +604,19 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
           </button>
           <button
             onClick={handleNext}
-            disabled={analyzeMutation.isPending || checkPhoneMutation.isPending}
+            disabled={isLoading}
             className="flex-1 px-8 py-4 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-lg font-medium min-h-[56px]"
             data-testid="button-next"
           >
 {checkPhoneMutation.isPending ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="h-5 w-5 animate-spin" />
-                전화번호 확인 중...
+                전화번호 확인 중... (약 2초)
               </div>
             ) : analyzeMutation.isPending ? (
               <div className="flex items-center gap-2">
                 <Loader2 className="h-5 w-5 animate-spin" />
-                AI 분석 중...
+                AI 분석 중... (약 3-5초)
               </div>
             ) : currentQuestion === questions.length - 1 ? (
               "결과 보기"
