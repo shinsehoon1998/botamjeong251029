@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { Loader2 } from "lucide-react";
 
 interface SurveyContainerProps {
   onComplete: (surveyData: any, analysisResult: any) => void;
@@ -220,6 +221,17 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       };
       
       // 필수 필드 검증
+      const fieldNames = {
+        hospitalVisits: '병원 방문 여부',
+        gender: '성별',
+        region: '거주 지역',
+        premiumRange: '보험료 구간',
+        birthDate: '생년월일',
+        name: '이름',
+        phone: '전화번호',
+        consultationTime: '상담 희망 시간'
+      };
+      
       const requiredFields = ['hospitalVisits', 'gender', 'region', 'premiumRange', 'birthDate', 'name', 'phone', 'consultationTime'] as const;
       const missingFields = requiredFields.filter(field => {
         const value = surveyData[field as keyof typeof surveyData];
@@ -227,10 +239,11 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       });
       
       if (missingFields.length > 0) {
+        const missingFieldNames = missingFields.map(field => fieldNames[field]).join(', ');
         toast({
           variant: "destructive",
-          title: "입력 필요",
-          description: `다음 항목을 확인해주세요: ${missingFields.join(', ')}`
+          title: "입력 필요한 항목이 있습니다",
+          description: `다음 항목을 확인해주세요: ${missingFieldNames}`
         });
         return;
       }
@@ -240,9 +253,9 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
         onSuccess: (phoneCheckResult) => {
           if (phoneCheckResult.isDuplicate) {
             toast({
-              variant: "destructive",
-              title: "중복된 전화번호",
-              description: `${phoneCheckResult.message}\n기존 등록자: ${phoneCheckResult.existingData?.name || '알 수 없음'}`
+              variant: "destructive", 
+              title: "이미 등록된 전화번호입니다",
+              description: "이 번호로 이미 분석을 받으셨습니다. 다른 번호를 입력하시거나 고객센터에 문의해주세요."
             });
           } else if (phoneCheckResult.success) {
             // 중복이 아니면 설문 분석 진행
@@ -536,10 +549,16 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
             className="flex-1 px-8 py-4 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-lg font-medium min-h-[56px]"
             data-testid="button-next"
           >
-            {checkPhoneMutation.isPending ? (
-              "전화번호 확인 중..."
+{checkPhoneMutation.isPending ? (
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                전화번호 확인 중...
+              </div>
             ) : analyzeMutation.isPending ? (
-              "분석 중..."
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                AI 분석 중...
+              </div>
             ) : currentQuestion === questions.length - 1 ? (
               "결과 보기"
             ) : (
