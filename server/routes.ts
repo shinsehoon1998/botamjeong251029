@@ -657,6 +657,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+
+  // API 키 검증 엔드포인트 (로그인 시 사용)
+  app.post("/api/keys/verify", async (req, res) => {
+    try {
+      const { apiKey } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({
+          success: false,
+          message: "API 키가 필요합니다."
+        });
+      }
+
+      const keyHash = hashApiKey(apiKey);
+      const apiKeyRecord = await storage.getApiKeyByHash(keyHash);
+      
+      if (!apiKeyRecord) {
+        return res.status(401).json({
+          success: false,
+          message: "유효하지 않은 API 키입니다."
+        });
+      }
+
+      if (!apiKeyRecord.isActive) {
+        return res.status(401).json({
+          success: false,
+          message: "비활성화된 API 키입니다."
+        });
+      }
+
+      if (apiKeyRecord.expiresAt && new Date() > apiKeyRecord.expiresAt) {
+        return res.status(401).json({
+          success: false,
+          message: "만료된 API 키입니다."
+        });
+      }
+
+      const permissions = Array.isArray(apiKeyRecord.permissions) ? apiKeyRecord.permissions : [];
+      const hasAdminPermission = permissions.includes('admin');
+
+      res.json({
+        success: true,
+        isValid: true,
+        hasAdminPermission,
+        keyInfo: {
+          id: apiKeyRecord.id,
+          name: apiKeyRecord.name,
+          prefix: apiKeyRecord.keyPrefix,
+          permissions: apiKeyRecord.permissions,
+          usageCount: apiKeyRecord.usageCount
+        }
+      });
+    } catch (error) {
+      console.error('API 키 검증 오류:', error);
+      res.status(500).json({
+        success: false,
+        message: 'API 키 검증 중 오류가 발생했습니다.'
+      });
+    }
+  });
   
   // API 키 생성 (관리자 권한 필요)
   app.post("/api/keys", authenticateApiKey, requireAdmin, async (req, res) => {

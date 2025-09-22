@@ -104,9 +104,10 @@ export default function AdminDashboard() {
       });
     },
     onError: (error: Error) => {
+      console.error('API 키 생성 오류:', error);
       toast({
         title: "API 키 생성 실패",
-        description: error.message,
+        description: error.message || "알 수 없는 오류가 발생했습니다.",
         variant: "destructive"
       });
     }
@@ -186,7 +187,7 @@ export default function AdminDashboard() {
   };
 
   // 관리자 인증 처리
-  const handleAdminAuth = () => {
+  const handleAdminAuth = async () => {
     if (!tempApiKey.trim()) {
       toast({
         title: "API 키 입력 필요",
@@ -196,15 +197,44 @@ export default function AdminDashboard() {
       return;
     }
 
-    setAdminApiKey(tempApiKey);
-    setIsAuthenticated(true);
-    setShowApiKeyForm(false);
-    setTempApiKey("");
-    
-    toast({
-      title: "인증 성공",
-      description: "관리자 권한으로 로그인되었습니다."
-    });
+    try {
+      // 서버에서 API 키 검증
+      const response = await fetch('/api/keys/verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ apiKey: tempApiKey })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'API 키 검증에 실패했습니다.');
+      }
+
+      if (!result.hasAdminPermission) {
+        throw new Error('admin 권한이 필요합니다.');
+      }
+
+      // 검증 성공
+      setAdminApiKey(tempApiKey);
+      setIsAuthenticated(true);
+      setShowApiKeyForm(false);
+      setTempApiKey("");
+      
+      toast({
+        title: "인증 성공",
+        description: `관리자 권한으로 로그인되었습니다. (${result.keyInfo.name})`
+      });
+    } catch (error: any) {
+      console.error('관리자 인증 오류:', error);
+      toast({
+        title: "인증 실패",
+        description: error.message || "API 키 검증 중 오류가 발생했습니다.",
+        variant: "destructive"
+      });
+    }
   };
 
   // 로그아웃 처리
