@@ -14,6 +14,56 @@ import { randomBytes, createHash } from "crypto";
 // 구글 앱스크립트 연동 설정
 const GOOGLE_APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
 
+// CRM 연동 설정
+const MASSEMBLE_CRM_API_KEY = process.env.MASSEMBLE_CRM_API_KEY;
+const MASSEMBLE_CRM_URL = process.env.MASSEMBLE_CRM_URL || 'https://massemble-crm-shinsehoona.replit.app';
+
+// 설문 완료 후 CRM으로 데이터 전송
+async function sendToCRM(surveyData: any) {
+  if (!MASSEMBLE_CRM_API_KEY) {
+    console.log('⚠️ MASSEMBLE_CRM_API_KEY 환경변수가 설정되지 않았습니다. CRM 연동을 건너뜁니다.');
+    return false;
+  }
+
+  try {
+    const response = await fetch(`${MASSEMBLE_CRM_URL}/api/survey/import`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${MASSEMBLE_CRM_API_KEY}`
+      },
+      body: JSON.stringify({
+        name: surveyData.name,
+        phone: surveyData.phone,
+        birthDate: surveyData.birthDate,
+        gender: surveyData.gender,
+        marketingConsent: surveyData.agreeMarketing || false,
+        surveyResults: {
+          hospitalVisits: surveyData.hospitalVisits,
+          region: surveyData.region,
+          premiumRange: surveyData.premiumRange,
+          insuranceTypes: surveyData.insuranceTypes,
+          consultationTime: surveyData.consultationTime
+        },
+        consultType: "보험상담",
+        consultPath: "보탐정설문"
+      })
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      console.log('✅ CRM 연동 성공:', result);
+      return true;
+    } else {
+      console.error('❌ CRM 연동 실패:', response.status, await response.text());
+      return false;
+    }
+  } catch (error) {
+    console.error('🚨 CRM 연동 오류:', error);
+    return false;
+  }
+}
+
 // API 키 유틸리티 함수들
 function generateApiKey(): { apiKey: string; keyHash: string; keyPrefix: string } {
   // 32바이트 랜덤 데이터 생성
@@ -471,6 +521,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('🎯 구글 시트 연동 결과:', googleResult);
       } catch (error) {
         console.error('🚨 구글 시트 연동 오류:', error);
+      }
+
+      // 🔗 마샘블 CRM으로 데이터 전송
+      try {
+        const crmResult = await sendToCRM(validatedData);
+        if (crmResult) {
+          console.log('🎯 CRM 연동 성공');
+        }
+      } catch (error) {
+        console.error('🚨 CRM 연동 오류:', error);
       }
       
       res.json({
