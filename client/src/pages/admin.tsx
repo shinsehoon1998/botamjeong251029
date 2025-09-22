@@ -15,10 +15,6 @@ import { AlertCircle, Key, Copy, Trash2, RefreshCw, Send, Eye } from "lucide-rea
 
 export default function AdminDashboard() {
   const [selectedConsultation, setSelectedConsultation] = useState<any>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [adminApiKey, setAdminApiKey] = useState("");
-  const [tempApiKey, setTempApiKey] = useState("");
-  const [showApiKeyForm, setShowApiKeyForm] = useState(false);
   const [selectedLogs, setSelectedLogs] = useState<any[]>([]);
   const [webhookUrl, setWebhookUrl] = useState("");
   const { toast } = useToast();
@@ -39,58 +35,21 @@ export default function AdminDashboard() {
     refetchInterval: 30000 // Refresh every 30 seconds
   }) as { data: { success: boolean; data: any[] } | undefined; isLoading: boolean };
 
-  // API 키 목록 조회 (인증된 경우만)
+  // API 키 목록 조회
   const { data: apiKeys, isLoading: isLoadingKeys, refetch: refetchKeys } = useQuery({
-    queryKey: ['/api/keys'],
-    enabled: isAuthenticated && !!adminApiKey,
-    queryFn: async () => {
-      const response = await fetch('/api/keys', {
-        headers: {
-          'Authorization': `Bearer ${adminApiKey}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      if (!response.ok) {
-        throw new Error('API 키 목록을 가져올 수 없습니다.');
-      }
-      return response.json();
-    }
+    queryKey: ['/api/keys']
   });
 
-  // 웹훅 로그 조회 (인증된 경우만)
+  // 웹훅 로그 조회
   const { data: webhookLogs, isLoading: isLoadingLogs, refetch: refetchLogs } = useQuery({
-    queryKey: ['/api/webhook/logs'],
-    enabled: isAuthenticated && !!adminApiKey,
-    queryFn: async () => {
-      const response = await fetch('/api/webhook/logs', {
-        headers: {
-          'Authorization': `Bearer ${adminApiKey}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      if (!response.ok) {
-        throw new Error('웹훅 로그를 가져올 수 없습니다.');
-      }
-      return response.json();
-    }
+    queryKey: ['/api/webhook/logs']
   });
 
   // API 키 생성 뮤테이션
   const createApiKeyMutation = useMutation({
     mutationFn: async (data: { name: string; permissions: string[]; expiresAt?: string }) => {
-      const response = await fetch('/api/keys', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${adminApiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'API 키 생성에 실패했습니다.');
-      }
-      return response.json();
+      const response = await apiRequest('POST', '/api/keys', data);
+      return await response.json();
     },
     onSuccess: (data) => {
       setGeneratedKey(data.apiKey);
@@ -116,13 +75,7 @@ export default function AdminDashboard() {
   // API 키 삭제 뮤테이션
   const deleteApiKeyMutation = useMutation({
     mutationFn: async (keyId: string) => {
-      const response = await fetch(`/api/keys/${keyId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${adminApiKey}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await apiRequest('DELETE', `/api/keys/${keyId}`);
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || 'API 키 삭제에 실패했습니다.');
@@ -148,14 +101,7 @@ export default function AdminDashboard() {
   // 일괄 재전송 뮤테이션
   const resendAllMutation = useMutation({
     mutationFn: async (webhookUrl: string) => {
-      const response = await fetch('/api/webhook/resend-all', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${adminApiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ webhookUrl })
-      });
+      const response = await apiRequest('POST', '/api/webhook/resend-all', { webhookUrl });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || '일괄 재전송에 실패했습니다.');
@@ -186,68 +132,6 @@ export default function AdminDashboard() {
     return amount.toLocaleString('ko-KR') + '원';
   };
 
-  // 관리자 인증 처리
-  const handleAdminAuth = async () => {
-    if (!tempApiKey.trim()) {
-      toast({
-        title: "API 키 입력 필요",
-        description: "관리자 API 키를 입력해주세요.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    try {
-      // 서버에서 API 키 검증
-      const response = await fetch('/api/keys/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ apiKey: tempApiKey })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'API 키 검증에 실패했습니다.');
-      }
-
-      if (!result.hasAdminPermission) {
-        throw new Error('admin 권한이 필요합니다.');
-      }
-
-      // 검증 성공
-      setAdminApiKey(tempApiKey);
-      setIsAuthenticated(true);
-      setShowApiKeyForm(false);
-      setTempApiKey("");
-      
-      toast({
-        title: "인증 성공",
-        description: `관리자 권한으로 로그인되었습니다. (${result.keyInfo.name})`
-      });
-    } catch (error: any) {
-      console.error('관리자 인증 오류:', error);
-      toast({
-        title: "인증 실패",
-        description: error.message || "API 키 검증 중 오류가 발생했습니다.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  // 로그아웃 처리
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    setAdminApiKey("");
-    setTempApiKey("");
-    setGeneratedKey("");
-    toast({
-      title: "로그아웃",
-      description: "관리자 세션이 종료되었습니다."
-    });
-  };
 
   // API 키 생성 처리
   const handleCreateApiKey = () => {
@@ -320,49 +204,6 @@ export default function AdminDashboard() {
     resendAllMutation.mutate(webhookUrl);
   };
 
-  // 관리자 인증이 안된 경우 로그인 폼 표시
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <Card className="max-w-md w-full">
-          <CardHeader className="text-center">
-            <CardTitle className="flex items-center justify-center gap-2">
-              <Key className="h-6 w-6" />
-              관리자 인증
-            </CardTitle>
-            <p className="text-muted-foreground">
-              API 키를 입력하여 관리자 권한으로 로그인하세요
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="admin-api-key">관리자 API 키</Label>
-              <Input
-                id="admin-api-key"
-                type="password"
-                placeholder="bt_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                value={tempApiKey}
-                onChange={(e) => setTempApiKey(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleAdminAuth()}
-                data-testid="input-admin-api-key"
-              />
-            </div>
-            <Button 
-              onClick={handleAdminAuth} 
-              className="w-full"
-              data-testid="button-admin-login"
-            >
-              로그인
-            </Button>
-            <div className="text-xs text-muted-foreground text-center">
-              ⚠️ admin 권한이 있는 API 키만 사용 가능합니다
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background p-6">
@@ -390,7 +231,7 @@ export default function AdminDashboard() {
             <Badge variant="outline" data-testid="total-consultations">
               총 상담 신청: {consultations?.data?.length || 0}건
             </Badge>
-            <Button variant="outline" onClick={handleLogout} data-testid="button-logout">
+            <Button variant="outline" onClick={() => toast({ title: "로그아웃", description: "인증 기능이 제거되었습니다." })} data-testid="button-logout">
               로그아웃
             </Button>
           </div>
@@ -655,7 +496,7 @@ export default function AdminDashboard() {
                         생성된 API 키가 없습니다.
                       </div>
                     ) : (
-                      apiKeys?.data?.map((key: any) => (
+                      apiKeys?.apiKeys?.map((key: any) => (
                         <Card key={key.id} className="border">
                           <CardContent className="p-4">
                             <div className="flex justify-between items-start">
@@ -753,7 +594,7 @@ export default function AdminDashboard() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     📋 웹훅 전송 로그
-                    <Badge variant="outline">{webhookLogs?.data?.length || 0}건</Badge>
+                    <Badge variant="outline">{webhookLogs?.logs?.length || 0}건</Badge>
                     <Button
                       variant="outline"
                       size="sm"
@@ -771,12 +612,12 @@ export default function AdminDashboard() {
                       <div className="text-center py-8 text-muted-foreground">
                         로딩 중...
                       </div>
-                    ) : webhookLogs?.data?.length === 0 ? (
+                    ) : webhookLogs?.logs?.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground">
                         웹훅 전송 로그가 없습니다.
                       </div>
                     ) : (
-                      webhookLogs?.data?.slice(0, 20).map((log: any) => (
+                      webhookLogs?.logs?.slice(0, 20).map((log: any) => (
                         <Card key={log.id} className={`border ${
                           log.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'
                         }`}>
