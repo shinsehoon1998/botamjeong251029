@@ -179,6 +179,16 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
         });
         return false;
       }
+      // 전화번호 11자리 검증
+      const phoneNumbers = answers.phone.replace(/[^0-9]/g, '');
+      if (phoneNumbers.length !== 11) {
+        toast({
+          variant: "destructive",
+          title: "전화번호 확인",
+          description: "전화번호는 11자리여야 합니다. (예: 010-1234-5678)"
+        });
+        return false;
+      }
       if (!privacyConsent) {
         toast({
           variant: "destructive",
@@ -478,10 +488,16 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
                 className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
                   isLoading ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
-                value={answers.phone || ''}
+                value={answers.phone || '010-'}
                 onChange={(e) => {
                   if (isLoading) return;
                   let value = e.target.value.replace(/[^0-9]/g, '');
+                  
+                  // 010으로 시작하지 않으면 010 강제 설정
+                  if (!value.startsWith('010')) {
+                    value = '010' + value.replace(/^010/, '');
+                  }
+                  
                   if (value.length > 11) value = value.slice(0, 11);
                   
                   // 자동 하이픈 처리
