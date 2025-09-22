@@ -605,6 +605,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // =============================================
   // API 키 관리 엔드포인트
   // =============================================
+
+  // 첫 번째 관리자 키 생성 (API 키가 하나도 없을 때만 가능)
+  app.post("/api/keys/bootstrap", async (req, res) => {
+    try {
+      // 기존 API 키가 있는지 확인
+      const existingKeys = await storage.listApiKeys();
+      if (existingKeys.length > 0) {
+        return res.status(403).json({
+          success: false,
+          message: "이미 API 키가 존재합니다. Bootstrap은 첫 번째 키 생성 시에만 사용 가능합니다."
+        });
+      }
+
+      // 첫 번째 관리자 키 생성
+      const apiKeyResult = generateApiKey();
+
+      const apiKeyData = {
+        name: "첫 번째 관리자 키",
+        keyHash: apiKeyResult.keyHash,
+        keyPrefix: apiKeyResult.keyPrefix,
+        permissions: ["admin", "lead_send"],
+        isActive: true,
+        expiresAt: null, // 무제한
+      };
+
+      const newApiKey = await storage.createApiKey(apiKeyData);
+
+      console.log(`🔑 첫 번째 관리자 API 키가 생성되었습니다:`);
+      console.log(`   키: ${apiKeyResult.apiKey}`);
+      console.log(`   ID: ${newApiKey.id}`);
+      console.log(`   ⚠️  이 키를 안전하게 보관하세요!`);
+
+      res.json({
+        success: true,
+        message: "첫 번째 관리자 키가 생성되었습니다.",
+        apiKey: apiKeyResult.apiKey,
+        keyInfo: {
+          id: newApiKey.id,
+          name: newApiKey.name,
+          prefix: newApiKey.keyPrefix,
+          permissions: newApiKey.permissions,
+          createdAt: newApiKey.createdAt
+        }
+      });
+    } catch (error) {
+      console.error('Bootstrap API 키 생성 오류:', error);
+      res.status(500).json({
+        success: false,
+        message: '첫 번째 관리자 키 생성 중 오류가 발생했습니다.'
+      });
+    }
+  });
   
   // API 키 생성 (관리자 권한 필요)
   app.post("/api/keys", authenticateApiKey, requireAdmin, async (req, res) => {
