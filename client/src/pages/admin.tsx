@@ -38,12 +38,12 @@ export default function AdminDashboard() {
   // API 키 목록 조회
   const { data: apiKeys, isLoading: isLoadingKeys, refetch: refetchKeys } = useQuery({
     queryKey: ['/api/keys']
-  });
+  }) as { data: { success: boolean; apiKeys: any[] } | undefined; isLoading: boolean; refetch: () => void };
 
   // 웹훅 로그 조회
   const { data: webhookLogs, isLoading: isLoadingLogs, refetch: refetchLogs } = useQuery({
     queryKey: ['/api/webhook/logs']
-  });
+  }) as { data: { success: boolean; logs: any[] } | undefined; isLoading: boolean; refetch: () => void };
 
   // API 키 생성 뮤테이션
   const createApiKeyMutation = useMutation({
@@ -473,7 +473,7 @@ export default function AdminDashboard() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     🗂️ API 키 목록
-                    <Badge variant="outline">{apiKeys?.data?.length || 0}개</Badge>
+                    <Badge variant="outline">{apiKeys?.apiKeys?.length || 0}개</Badge>
                     <Button
                       variant="outline"
                       size="sm"
@@ -491,7 +491,7 @@ export default function AdminDashboard() {
                       <div className="text-center py-8 text-muted-foreground">
                         로딩 중...
                       </div>
-                    ) : apiKeys?.data?.length === 0 ? (
+                    ) : apiKeys?.apiKeys?.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground">
                         생성된 API 키가 없습니다.
                       </div>
