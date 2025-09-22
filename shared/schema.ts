@@ -11,17 +11,20 @@ export const users = pgTable("users", {
 
 export const surveyResponses = pgTable("survey_responses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  hospitalVisits: text("hospital_visits").notNull(), // 3년 이내 병원/약국 방문 여부
+  birthDate: text("birth_date").notNull(),
   gender: text("gender").notNull(),
   region: text("region").notNull(),
-  premium: integer("premium").notNull(), // 숫자 보험료 값
-  premiumRange: text("premium_range").notNull(), // 버튼 선택으로 변경
-  birthDate: text("birth_date").notNull(),
+  premium: integer("premium").notNull(),
   insuranceTypes: jsonb("insurance_types").notNull(),
-  name: text("name").notNull(), // 이름 추가
-  phone: text("phone").notNull(), // 전화번호 추가
-  consultationTime: text("consultation_time").notNull(), // 상담 희망 시간대
+  income: text("income"), // 기존 데이터 보호용
+  healthStatus: text("health_status"), // 기존 데이터 보호용
+  familySize: text("family_size"), // 기존 데이터 보호용
   createdAt: timestamp("created_at").default(sql`now()`),
+  hospitalVisits: text("hospital_visits").notNull().default('unknown'),
+  premiumRange: text("premium_range").notNull().default('unknown'),
+  name: text("name").notNull().default('unknown'),
+  phone: text("phone").notNull().default('unknown'),
+  consultationTime: text("consultation_time").notNull().default('unknown'),
 });
 
 export const analysisResults = pgTable("analysis_results", {
@@ -45,6 +48,33 @@ export const consultationRequests = pgTable("consultation_requests", {
   createdAt: timestamp("created_at").default(sql`now()`),
 });
 
+export const apiKeys = pgTable("api_keys", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(), // API 키 이름/설명
+  keyHash: text("key_hash").notNull().unique(), // 암호화된 API 키
+  keyPrefix: text("key_prefix").notNull(), // 키 식별용 앞 8자리 (bt_xxxxxxxx 형태)
+  isActive: boolean("is_active").notNull().default(true), // 활성화 여부
+  usageCount: integer("usage_count").notNull().default(0), // 사용 횟수
+  lastUsedAt: timestamp("last_used_at"), // 마지막 사용 시간
+  permissions: jsonb("permissions").notNull().default('["lead_send"]'), // 권한 배열
+  createdAt: timestamp("created_at").default(sql`now()`),
+  expiresAt: timestamp("expires_at"), // 만료 시간 (선택적)
+});
+
+export const webhookLogs = pgTable("webhook_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  apiKeyId: varchar("api_key_id").references(() => apiKeys.id),
+  surveyResponseId: varchar("survey_response_id").references(() => surveyResponses.id),
+  webhookUrl: text("webhook_url").notNull(),
+  requestPayload: jsonb("request_payload").notNull(),
+  responseStatus: integer("response_status"), // HTTP 상태 코드
+  responseBody: text("response_body"), // 응답 내용
+  success: boolean("success").notNull(),
+  errorMessage: text("error_message"), // 오류 메시지
+  attemptCount: integer("attempt_count").notNull().default(1), // 재시도 횟수
+  createdAt: timestamp("created_at").default(sql`now()`),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -65,6 +95,18 @@ export const insertConsultationRequestSchema = createInsertSchema(consultationRe
   createdAt: true,
 });
 
+export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
+  id: true,
+  createdAt: true,
+  usageCount: true,
+  lastUsedAt: true,
+});
+
+export const insertWebhookLogSchema = createInsertSchema(webhookLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -76,3 +118,9 @@ export type AnalysisResult = typeof analysisResults.$inferSelect;
 
 export type InsertConsultationRequest = z.infer<typeof insertConsultationRequestSchema>;
 export type ConsultationRequest = typeof consultationRequests.$inferSelect;
+
+export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
+export type ApiKey = typeof apiKeys.$inferSelect;
+
+export type InsertWebhookLog = z.infer<typeof insertWebhookLogSchema>;
+export type WebhookLog = typeof webhookLogs.$inferSelect;
