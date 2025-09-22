@@ -287,8 +287,8 @@ function handleSurveyComplete(payload) {
       payload.consultationTime || '',                       // 상담시간
       payload.analysis?.score || 0,                         // 점수
       payload.analysis?.peerAverage || 0,                   // 평균보험료
-      '',                                                   // CRM전송상태 (빈 값으로 시작)
-      ''                                                    // CRM전송시간 (빈 값으로 시작)
+      '미전송',                                               // CRM전송상태 (수동 전송 필요)
+      ''                                                    // CRM전송시간 (전송시 기록)
     ];
     
     surveySheet.appendRow(surveyRow);
