@@ -329,22 +329,8 @@ function handleSurveyComplete(payload) {
     
     Logger.log(`✅ 설문 데이터 저장 완료: ${surveyId}`);
     
-    // CRM 자동 전송 시도
-    Logger.log('🚀 CRM 자동 전송 시작 - surveyId: ' + surveyId);
-    try {
-      const crmResult = sendToCRM(surveyId);
-      Logger.log(`🔄 CRM 자동 전송 결과: ${JSON.stringify(crmResult)}`);
-      
-      if (crmResult.success) {
-        Logger.log('✅ CRM 자동 전송 성공');
-      } else {
-        Logger.log('⚠️ CRM 자동 전송 실패: ' + crmResult.message);
-      }
-    } catch (crmError) {
-      Logger.log(`❌ CRM 자동 전송 예외 발생: ${crmError.message}`);
-      Logger.log(`❌ CRM 에러 스택: ${crmError.stack}`);
-      // CRM 전송 실패해도 설문 저장은 성공으로 처리
-    }
+    // CRM 자동 전송 기능 비활성화됨 - 수동 전송만 가능
+    Logger.log('ℹ️ CRM 자동 전송이 비활성화되었습니다. 수동 전송을 사용하세요.');
     
     return {
       success: true,
