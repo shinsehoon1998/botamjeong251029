@@ -16,7 +16,7 @@ const GOOGLE_APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
 
 // CRM 연동 설정
 const MASSEMBLE_CRM_API_KEY = process.env.MASSEMBLE_CRM_API_KEY;
-const MASSEMBLE_CRM_URL = process.env.MASSEMBLE_CRM_URL || 'https://script.google.com/macros/s/AKfycbxnQv30z7YoOdnNdTs7RCGHalFQq7RKGW5GLzS7zy2BtQBrBtENUZnj3DU3Jhzm_6w/exec';
+const MASSEMBLE_CRM_URL = process.env.MASSEMBLE_CRM_URL || 'https://script.google.com/macros/s/AKfycbzbb3271PsPLQU72ucCzN3Y5_zBeu0jDLQ_hAuPMHLMqrcgNO94_qMnU2wt8HRpx1f8/exec';
 
 // 설문 완료 후 CRM으로 데이터 전송
 async function sendToCRM(surveyData: any) {
