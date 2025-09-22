@@ -7,13 +7,19 @@ import {
   type InsertAnalysisResult,
   type ConsultationRequest,
   type InsertConsultationRequest,
+  type ApiKey,
+  type InsertApiKey,
+  type WebhookLog,
+  type InsertWebhookLog,
   users,
   surveyResponses,
   analysisResults,
-  consultationRequests
+  consultationRequests,
+  apiKeys,
+  webhookLogs
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -34,6 +40,18 @@ export interface IStorage {
   // Consultation request methods
   createConsultationRequest(consultationRequest: InsertConsultationRequest): Promise<ConsultationRequest>;
   getConsultationRequests(): Promise<ConsultationRequest[]>;
+  
+  // API Key methods
+  createApiKey(apiKey: InsertApiKey): Promise<ApiKey>;
+  getApiKeyByHash(keyHash: string): Promise<ApiKey | undefined>;
+  getApiKeyByPrefix(keyPrefix: string): Promise<ApiKey | undefined>;
+  updateApiKeyUsage(id: string): Promise<void>;
+  listApiKeys(): Promise<ApiKey[]>;
+  deactivateApiKey(id: string): Promise<void>;
+  
+  // Webhook Log methods
+  createWebhookLog(webhookLog: InsertWebhookLog): Promise<WebhookLog>;
+  getWebhookLogs(surveyResponseId?: string): Promise<WebhookLog[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -103,6 +121,75 @@ export class DatabaseStorage implements IStorage {
 
   async getConsultationRequests(): Promise<ConsultationRequest[]> {
     return await db.select().from(consultationRequests);
+  }
+
+  // API Key methods
+  async createApiKey(insertApiKey: InsertApiKey): Promise<ApiKey> {
+    const [apiKey] = await db
+      .insert(apiKeys)
+      .values(insertApiKey)
+      .returning();
+    return apiKey;
+  }
+
+  async getApiKeyByHash(keyHash: string): Promise<ApiKey | undefined> {
+    const [apiKey] = await db
+      .select()
+      .from(apiKeys)
+      .where(and(eq(apiKeys.keyHash, keyHash), eq(apiKeys.isActive, true)));
+    return apiKey || undefined;
+  }
+
+  async getApiKeyByPrefix(keyPrefix: string): Promise<ApiKey | undefined> {
+    const [apiKey] = await db
+      .select()
+      .from(apiKeys)
+      .where(eq(apiKeys.keyPrefix, keyPrefix));
+    return apiKey || undefined;
+  }
+
+  async updateApiKeyUsage(id: string): Promise<void> {
+    await db
+      .update(apiKeys)
+      .set({
+        usageCount: sql`${apiKeys.usageCount} + 1`,
+        lastUsedAt: new Date()
+      })
+      .where(eq(apiKeys.id, id));
+  }
+
+  async listApiKeys(): Promise<ApiKey[]> {
+    return await db.select().from(apiKeys).orderBy(desc(apiKeys.createdAt));
+  }
+
+  async deactivateApiKey(id: string): Promise<void> {
+    await db
+      .update(apiKeys)
+      .set({ isActive: false })
+      .where(eq(apiKeys.id, id));
+  }
+
+  // Webhook Log methods
+  async createWebhookLog(insertWebhookLog: InsertWebhookLog): Promise<WebhookLog> {
+    const [webhookLog] = await db
+      .insert(webhookLogs)
+      .values(insertWebhookLog)
+      .returning();
+    return webhookLog;
+  }
+
+  async getWebhookLogs(surveyResponseId?: string): Promise<WebhookLog[]> {
+    if (surveyResponseId) {
+      return await db
+        .select()
+        .from(webhookLogs)
+        .where(eq(webhookLogs.surveyResponseId, surveyResponseId))
+        .orderBy(desc(webhookLogs.createdAt));
+    }
+    return await db
+      .select()
+      .from(webhookLogs)
+      .orderBy(desc(webhookLogs.createdAt));
   }
 }
 

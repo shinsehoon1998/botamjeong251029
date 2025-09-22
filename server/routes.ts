@@ -4,12 +4,259 @@ import { storage } from "./storage";
 import { 
   insertSurveyResponseSchema, 
   insertAnalysisResultSchema, 
-  insertConsultationRequestSchema 
+  insertConsultationRequestSchema,
+  insertApiKeySchema,
+  insertWebhookLogSchema
 } from "@shared/schema";
 import { insuranceData, regionFactor, calculateAgeGroup, calculateInsuranceScore } from "../client/src/lib/insurance-data";
+import { randomBytes, createHash } from "crypto";
 
 // 구글 앱스크립트 연동 설정
 const GOOGLE_APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
+
+// API 키 유틸리티 함수들
+function generateApiKey(): { apiKey: string; keyHash: string; keyPrefix: string } {
+  // 32바이트 랜덤 데이터 생성
+  const randomData = randomBytes(32);
+  const apiKey = `bt_${randomData.toString('hex')}`;
+  
+  // SHA-256 해싱 (보안 저장용)
+  const keyHash = createHash('sha256').update(apiKey).digest('hex');
+  
+  // 프리픽스 (관리용, 첫 8자리)
+  const keyPrefix = apiKey.substring(0, 11); // "bt_" + 8자리
+  
+  return { apiKey, keyHash, keyPrefix };
+}
+
+function hashApiKey(apiKey: string): string {
+  return createHash('sha256').update(apiKey).digest('hex');
+}
+
+// API 키 인증 미들웨어
+async function authenticateApiKey(req: any, res: any, next: any) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ 
+        success: false, 
+        message: 'API 키가 필요합니다. Authorization 헤더에 "Bearer your_api_key" 형식으로 제공해주세요.' 
+      });
+    }
+
+    const apiKey = authHeader.substring(7); // "Bearer " 제거
+    const keyHash = hashApiKey(apiKey);
+    
+    const apiKeyRecord = await storage.getApiKeyByHash(keyHash);
+    if (!apiKeyRecord) {
+      return res.status(401).json({ 
+        success: false, 
+        message: '유효하지 않은 API 키입니다.' 
+      });
+    }
+
+    if (!apiKeyRecord.isActive) {
+      return res.status(401).json({ 
+        success: false, 
+        message: '비활성화된 API 키입니다.' 
+      });
+    }
+
+    // 만료 시간 검증
+    if (apiKeyRecord.expiresAt && new Date() > apiKeyRecord.expiresAt) {
+      return res.status(401).json({ 
+        success: false, 
+        message: '만료된 API 키입니다.' 
+      });
+    }
+
+    // API 키 사용량 업데이트
+    await storage.updateApiKeyUsage(apiKeyRecord.id);
+    
+    // 요청 객체에 API 키 정보 추가
+    req.apiKey = apiKeyRecord;
+    next();
+  } catch (error) {
+    console.error('API 키 인증 오류:', error);
+    return res.status(500).json({ 
+      success: false, 
+      message: '인증 처리 중 오류가 발생했습니다.' 
+    });
+  }
+}
+
+// 권한 검증 미들웨어 (특정 권한 필요)
+function requirePermission(permission: string) {
+  return (req: any, res: any, next: any) => {
+    const apiKey = req.apiKey;
+    if (!apiKey) {
+      return res.status(401).json({ 
+        success: false, 
+        message: 'API 키 인증이 필요합니다.' 
+      });
+    }
+
+    const permissions = Array.isArray(apiKey.permissions) ? apiKey.permissions : [];
+    if (!permissions.includes(permission)) {
+      return res.status(403).json({ 
+        success: false, 
+        message: `'${permission}' 권한이 필요합니다.` 
+      });
+    }
+
+    next();
+  };
+}
+
+// 관리자 전용 미들웨어
+const requireAdmin = requirePermission('admin');
+
+// 화이트리스트 도메인 검증
+function isAllowedWebhookDomain(url: string): boolean {
+  try {
+    const parsedUrl = new URL(url);
+    
+    // 허용된 도메인 목록 (환경변수 또는 설정에서 관리)
+    const allowedDomains = (process.env.ALLOWED_WEBHOOK_DOMAINS || 'mycafe24.com,example.com').split(',');
+    
+    // 로컬호스트는 개발 환경에서만 허용
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    if (isDevelopment && (parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1')) {
+      return true;
+    }
+    
+    // HTTPS만 허용 (프로덕션)
+    if (!isDevelopment && parsedUrl.protocol !== 'https:') {
+      return false;
+    }
+    
+    // 허용된 도메인 확인
+    return allowedDomains.some(domain => 
+      parsedUrl.hostname.endsWith(domain.trim())
+    );
+  } catch (error) {
+    return false; // 잘못된 URL 형식
+  }
+}
+
+// PII 마스킹 함수
+function maskPII(data: any) {
+  if (!data) return data;
+  
+  const masked = { ...data };
+  
+  // 전화번호 마스킹 (끝 4자리 제외)
+  if (masked.phone) {
+    masked.phone = masked.phone.replace(/(\d{3})-?(\d{4})-?(\d{4})/, '$1-****-$3');
+  }
+  
+  // 이름 마스킹 (첫 글자 제외)
+  if (masked.name && masked.name.length > 1) {
+    masked.name = masked.name[0] + '*'.repeat(masked.name.length - 1);
+  }
+  
+  // personalInfo 객체 내부도 마스킹
+  if (masked.personalInfo) {
+    masked.personalInfo = maskPII(masked.personalInfo);
+  }
+  
+  return masked;
+}
+
+// Webhook 기반 CRM 전송 함수
+async function sendToWebhookCRM(webhookUrl: string, leadData: any, apiKeyId: string, surveyResponseId: string) {
+  console.log(`🔗 웹훅 CRM 전송 시작 - URL: ${webhookUrl}`);
+  
+  // 도메인 검증 (SSRF 방지)
+  if (!isAllowedWebhookDomain(webhookUrl)) {
+    const error = `허용되지 않은 도메인입니다: ${new URL(webhookUrl).hostname}`;
+    console.error(`❌ 웹훅 도메인 검증 실패: ${error}`);
+    
+    // 실패 로그 저장
+    await storage.createWebhookLog({
+      apiKeyId,
+      surveyResponseId,
+      webhookUrl,
+      requestPayload: { error: 'Domain validation failed' },
+      responseStatus: undefined,
+      responseBody: undefined,
+      success: false,
+      errorMessage: error,
+      attemptCount: 1
+    });
+    
+    return { success: false, error };
+  }
+  
+  // 로그용 마스킹된 데이터 (개인정보 보호)
+  const maskedData = maskPII(leadData);
+  console.log('📝 전송할 리드 데이터 (마스킹됨):', JSON.stringify(maskedData, null, 2));
+  
+  const webhookPayload = {
+    source: "보탐정",
+    timestamp: new Date().toISOString(),
+    data: leadData
+  };
+
+  let webhookLog;
+  try {
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Botamjeong-CRM-Webhook/1.0'
+      },
+      body: JSON.stringify(webhookPayload),
+      signal: AbortSignal.timeout(10000) // 10초 타임아웃
+    });
+
+    const responseText = await response.text();
+    console.log(`📥 웹훅 응답 상태: ${response.status} (${response.statusText})`);
+    console.log('🔍 웹훅 응답 내용:', responseText.substring(0, 200) + '...');
+
+    // 웹훅 로그 저장 (PII 마스킹 적용)
+    webhookLog = await storage.createWebhookLog({
+      apiKeyId,
+      surveyResponseId,
+      webhookUrl,
+      requestPayload: { source: "보탐정", timestamp: webhookPayload.timestamp, data: maskedData }, // 마스킹된 데이터 저장
+      responseStatus: response.status,
+      responseBody: responseText.substring(0, 500), // 응답 내용 500자 제한 (축소)
+      success: response.ok,
+      errorMessage: response.ok ? undefined : `HTTP ${response.status}: ${response.statusText}`,
+      attemptCount: 1
+    });
+
+    if (response.ok) {
+      console.log(`✅ 웹훅 CRM 전송 성공`);
+      return { success: true, status: response.status };
+    } else {
+      console.error(`❌ 웹훅 CRM 전송 실패: HTTP ${response.status}`);
+      return { success: false, status: response.status, error: `HTTP ${response.status}: ${response.statusText}` };
+    }
+
+  } catch (error) {
+    console.error(`❌ 웹훅 CRM 전송 오류:`, error);
+    
+    // 오류 로그 저장 (PII 마스킹 적용)
+    webhookLog = await storage.createWebhookLog({
+      apiKeyId,
+      surveyResponseId,
+      webhookUrl,
+      requestPayload: { source: "보탐정", timestamp: new Date().toISOString(), data: maskedData },
+      responseStatus: undefined,
+      responseBody: undefined,
+      success: false,
+      errorMessage: error instanceof Error ? error.message : 'Unknown error',
+      attemptCount: 1
+    });
+
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    };
+  }
+}
 
 // 구글 스프레드시트로 데이터 전송하는 함수
 async function sendToGoogleSheets(action: string, payload: any) {
@@ -155,7 +402,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const adjustedMedian = Math.round(peerData.median * regionAdj);
       
       // Convert premium range to numeric value for calculations
-      const premiumNumeric = premiumRangeToNumber(validatedData.premiumRange);
+      const premiumNumeric = premiumRangeToNumber(validatedData.premiumRange as string);
       const difference = premiumNumeric - adjustedAvg;
       
       const year = parseInt(validatedData.birthDate.substring(0, 2));
@@ -351,6 +598,335 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(400).json({ 
         success: false, 
         message: '전화 버튼 클릭 로그 기록 중 오류가 발생했습니다.' 
+      });
+    }
+  });
+
+  // =============================================
+  // API 키 관리 엔드포인트
+  // =============================================
+  
+  // API 키 생성 (관리자 권한 필요)
+  app.post("/api/keys", authenticateApiKey, requireAdmin, async (req, res) => {
+    try {
+      const { name, permissions, expiresAt } = req.body;
+      
+      if (!name || typeof name !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'API 키 이름이 필요합니다.'
+        });
+      }
+
+      const { apiKey, keyHash, keyPrefix } = generateApiKey();
+      
+      const validatedData = insertApiKeySchema.parse({
+        name,
+        keyHash,
+        keyPrefix,
+        permissions: permissions || ["lead_send"],
+        expiresAt: expiresAt ? new Date(expiresAt) : undefined
+      });
+
+      const createdApiKey = await storage.createApiKey(validatedData);
+      
+      console.log(`🔑 새 API 키 생성: ${name} (${keyPrefix})`);
+
+      // 실제 API 키는 한 번만 반환 (보안상 다시 조회 불가)
+      res.json({
+        success: true,
+        apiKey: apiKey, // 실제 키 (한 번만)
+        keyInfo: {
+          id: createdApiKey.id,
+          name: createdApiKey.name,
+          keyPrefix: createdApiKey.keyPrefix,
+          permissions: createdApiKey.permissions,
+          isActive: createdApiKey.isActive,
+          createdAt: createdApiKey.createdAt,
+          expiresAt: createdApiKey.expiresAt
+        },
+        message: '⚠️ 이 API 키를 안전한 곳에 저장하세요. 다시 확인할 수 없습니다.'
+      });
+    } catch (error) {
+      console.error('API 키 생성 오류:', error);
+      res.status(400).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'API 키 생성 중 오류가 발생했습니다.'
+      });
+    }
+  });
+
+  // API 키 목록 조회 (관리자 권한 필요)
+  app.get("/api/keys", authenticateApiKey, requireAdmin, async (req, res) => {
+    try {
+      const apiKeys = await storage.listApiKeys();
+      
+      // 보안상 해시값은 제외하고 반환
+      const sanitizedKeys = apiKeys.map(key => ({
+        id: key.id,
+        name: key.name,
+        keyPrefix: key.keyPrefix,
+        isActive: key.isActive,
+        usageCount: key.usageCount,
+        lastUsedAt: key.lastUsedAt,
+        permissions: key.permissions,
+        createdAt: key.createdAt,
+        expiresAt: key.expiresAt
+      }));
+
+      res.json({
+        success: true,
+        apiKeys: sanitizedKeys
+      });
+    } catch (error) {
+      console.error('API 키 목록 조회 오류:', error);
+      res.status(500).json({
+        success: false,
+        message: 'API 키 목록 조회 중 오류가 발생했습니다.'
+      });
+    }
+  });
+
+  // API 키 비활성화 (관리자 권한 필요)
+  app.delete("/api/keys/:id", authenticateApiKey, requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      const apiKey = await storage.getApiKeyByPrefix(id); // ID 또는 prefix로 조회
+      if (!apiKey) {
+        return res.status(404).json({
+          success: false,
+          message: '해당 API 키를 찾을 수 없습니다.'
+        });
+      }
+
+      await storage.deactivateApiKey(apiKey.id);
+      
+      console.log(`🔒 API 키 비활성화: ${apiKey.name} (${apiKey.keyPrefix})`);
+
+      res.json({
+        success: true,
+        message: 'API 키가 비활성화되었습니다.'
+      });
+    } catch (error) {
+      console.error('API 키 비활성화 오류:', error);
+      res.status(500).json({
+        success: false,
+        message: 'API 키 비활성화 중 오류가 발생했습니다.'
+      });
+    }
+  });
+
+  // =============================================
+  // Webhook CRM 전송 엔드포인트
+  // =============================================
+  
+  // 웹훅으로 리드 데이터 전송 (lead_send 권한 필요)
+  app.post("/api/webhook/send", authenticateApiKey, requirePermission('lead_send'), async (req, res) => {
+    try {
+      const { webhookUrl, surveyResponseId } = req.body;
+      
+      if (!webhookUrl || !surveyResponseId) {
+        return res.status(400).json({
+          success: false,
+          message: 'webhookUrl과 surveyResponseId가 필요합니다.'
+        });
+      }
+
+      // 설문 응답 데이터 조회
+      const surveyResponse = await storage.getSurveyResponse(surveyResponseId);
+      if (!surveyResponse) {
+        return res.status(404).json({
+          success: false,
+          message: '해당 설문 응답을 찾을 수 없습니다.'
+        });
+      }
+
+      // 분석 결과 조회
+      const analysisResult = await storage.getAnalysisResult(surveyResponseId);
+      
+      // 웹훅 전송할 리드 데이터 구성
+      const leadData = {
+        leadId: surveyResponse.id,
+        personalInfo: {
+          name: surveyResponse.name,
+          phone: surveyResponse.phone,
+          birthDate: surveyResponse.birthDate,
+          gender: surveyResponse.gender,
+          region: surveyResponse.region
+        },
+        insuranceInfo: {
+          currentPremium: surveyResponse.premium,
+          premiumRange: surveyResponse.premiumRange,
+          insuranceTypes: surveyResponse.insuranceTypes,
+          hospitalVisits: surveyResponse.hospitalVisits,
+          consultationTime: surveyResponse.consultationTime
+        },
+        analysis: analysisResult ? {
+          score: analysisResult.score,
+          peerAverage: analysisResult.peerAverage,
+          peerMedian: analysisResult.peerMedian,
+          difference: analysisResult.difference,
+          recommendations: analysisResult.recommendations
+        } : null,
+        submittedAt: surveyResponse.createdAt
+      };
+
+      // 웹훅 전송
+      const result = await sendToWebhookCRM(
+        webhookUrl, 
+        leadData, 
+        (req as any).apiKey.id, 
+        surveyResponseId
+      );
+
+      if (result.success) {
+        res.json({
+          success: true,
+          message: '리드 데이터가 성공적으로 전송되었습니다.',
+          status: result.status
+        });
+      } else {
+        res.status(500).json({
+          success: false,
+          message: '웹훅 전송 실패',
+          error: result.error
+        });
+      }
+
+    } catch (error) {
+      console.error('웹훅 전송 API 오류:', error);
+      res.status(500).json({
+        success: false,
+        message: '웹훅 전송 중 오류가 발생했습니다.'
+      });
+    }
+  });
+
+  // 기존 데이터 재전송 (관리자 권한 필요)
+  app.post("/api/webhook/resend-all", authenticateApiKey, requireAdmin, async (req, res) => {
+    try {
+      const { webhookUrl } = req.body;
+      
+      if (!webhookUrl) {
+        return res.status(400).json({
+          success: false,
+          message: 'webhookUrl이 필요합니다.'
+        });
+      }
+
+      // 모든 설문 응답 조회
+      const allSurveyResponses = await storage.getAllSurveyResponses();
+      
+      let successCount = 0;
+      let failureCount = 0;
+      const results = [];
+
+      for (const surveyResponse of allSurveyResponses) {
+        try {
+          // 분석 결과 조회
+          const analysisResult = await storage.getAnalysisResult(surveyResponse.id);
+          
+          // 리드 데이터 구성
+          const leadData = {
+            leadId: surveyResponse.id,
+            personalInfo: {
+              name: surveyResponse.name,
+              phone: surveyResponse.phone,
+              birthDate: surveyResponse.birthDate,
+              gender: surveyResponse.gender,
+              region: surveyResponse.region
+            },
+            insuranceInfo: {
+              currentPremium: surveyResponse.premium,
+              premiumRange: surveyResponse.premiumRange,
+              insuranceTypes: surveyResponse.insuranceTypes,
+              hospitalVisits: surveyResponse.hospitalVisits,
+              consultationTime: surveyResponse.consultationTime
+            },
+            analysis: analysisResult ? {
+              score: analysisResult.score,
+              peerAverage: analysisResult.peerAverage,
+              peerMedian: analysisResult.peerMedian,
+              difference: analysisResult.difference,
+              recommendations: analysisResult.recommendations
+            } : null,
+            submittedAt: surveyResponse.createdAt
+          };
+
+          // 웹훅 전송
+          const result = await sendToWebhookCRM(
+            webhookUrl,
+            leadData,
+            (req as any).apiKey.id,
+            surveyResponse.id
+          );
+
+          if (result.success) {
+            successCount++;
+          } else {
+            failureCount++;
+          }
+
+          results.push({
+            leadId: surveyResponse.id,
+            name: surveyResponse.name,
+            success: result.success,
+            error: result.error
+          });
+
+          // 요청 간격 조절 (서버 부하 방지)
+          await new Promise(resolve => setTimeout(resolve, 100));
+
+        } catch (error) {
+          failureCount++;
+          results.push({
+            leadId: surveyResponse.id,
+            name: surveyResponse.name,
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error'
+          });
+        }
+      }
+
+      console.log(`📊 재전송 완료: 성공 ${successCount}건, 실패 ${failureCount}건`);
+
+      res.json({
+        success: true,
+        message: `재전송 완료: 성공 ${successCount}건, 실패 ${failureCount}건`,
+        summary: {
+          total: allSurveyResponses.length,
+          success: successCount,
+          failure: failureCount
+        },
+        details: results
+      });
+
+    } catch (error) {
+      console.error('일괄 재전송 오류:', error);
+      res.status(500).json({
+        success: false,
+        message: '일괄 재전송 중 오류가 발생했습니다.'
+      });
+    }
+  });
+
+  // 웹훅 로그 조회 (관리자 권한 필요)
+  app.get("/api/webhook/logs", authenticateApiKey, requireAdmin, async (req, res) => {
+    try {
+      const { surveyResponseId } = req.query;
+      
+      const logs = await storage.getWebhookLogs(surveyResponseId as string);
+      
+      res.json({
+        success: true,
+        logs: logs
+      });
+    } catch (error) {
+      console.error('웹훅 로그 조회 오류:', error);
+      res.status(500).json({
+        success: false,
+        message: '웹훅 로그 조회 중 오류가 발생했습니다.'
       });
     }
   });
