@@ -14,55 +14,6 @@ import { randomBytes, createHash } from "crypto";
 // 구글 앱스크립트 연동 설정
 const GOOGLE_APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
 
-// CRM 연동 설정
-const MASSEMBLE_CRM_API_KEY = process.env.MASSEMBLE_CRM_API_KEY;
-const MASSEMBLE_CRM_URL = process.env.MASSEMBLE_CRM_URL || 'https://script.google.com/macros/s/AKfycbzbb3271PsPLQU72ucCzN3Y5_zBeu0jDLQ_hAuPMHLMqrcgNO94_qMnU2wt8HRpx1f8/exec';
-
-// 설문 완료 후 CRM으로 데이터 전송
-async function sendToCRM(surveyData: any) {
-  if (!MASSEMBLE_CRM_API_KEY) {
-    console.log('⚠️ MASSEMBLE_CRM_API_KEY 환경변수가 설정되지 않았습니다. CRM 연동을 건너뜁니다.');
-    return false;
-  }
-
-  try {
-    const response = await fetch(`${MASSEMBLE_CRM_URL}/api/survey/import`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${MASSEMBLE_CRM_API_KEY}`
-      },
-      body: JSON.stringify({
-        name: surveyData.name,
-        phone: surveyData.phone,
-        birthDate: surveyData.birthDate,
-        gender: surveyData.gender,
-        marketingConsent: surveyData.agreeMarketing || false,
-        surveyResults: {
-          hospitalVisits: surveyData.hospitalVisits,
-          region: surveyData.region,
-          premiumRange: surveyData.premiumRange,
-          insuranceTypes: surveyData.insuranceTypes,
-          consultationTime: surveyData.consultationTime
-        },
-        consultType: "보험상담",
-        consultPath: "보탐정설문"
-      })
-    });
-    
-    if (response.ok) {
-      const result = await response.json();
-      console.log('✅ CRM 연동 성공:', result);
-      return true;
-    } else {
-      console.error('❌ CRM 연동 실패:', response.status, await response.text());
-      return false;
-    }
-  } catch (error) {
-    console.error('🚨 CRM 연동 오류:', error);
-    return false;
-  }
-}
 
 // API 키 유틸리티 함수들
 function generateApiKey(): { apiKey: string; keyHash: string; keyPrefix: string } {
@@ -521,16 +472,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('🎯 구글 시트 연동 결과:', googleResult);
       } catch (error) {
         console.error('🚨 구글 시트 연동 오류:', error);
-      }
-
-      // 🔗 마샘블 CRM으로 데이터 전송
-      try {
-        const crmResult = await sendToCRM(validatedData);
-        if (crmResult) {
-          console.log('🎯 CRM 연동 성공');
-        }
-      } catch (error) {
-        console.error('🚨 CRM 연동 오류:', error);
       }
       
       res.json({
@@ -1099,6 +1040,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({
         success: false,
         message: '웹훅 로그 조회 중 오류가 발생했습니다.'
+      });
+    }
+  });
+
+  // 모든 설문 응답을 구글시트로 재전송 (관리자 권한 필요)
+  app.post("/api/resend-to-google-sheets", authenticateApiKey, requireAdmin, async (req, res) => {
+    try {
+      console.log('📤 구글시트 일괄 재전송 시작');
+      
+      // 모든 설문 응답 조회
+      const allSurveyResponses = await storage.getAllSurveyResponses();
+      console.log(`📊 총 ${allSurveyResponses.length}건의 설문 응답 발견`);
+      
+      let successCount = 0;
+      let failureCount = 0;
+      const results = [];
+
+      for (const surveyResponse of allSurveyResponses) {
+        try {
+          // 분석 결과 조회
+          const analysisResult = await storage.getAnalysisResult(surveyResponse.id);
+          
+          // Google Apps Script로 전송할 데이터 구성
+          const googleSheetsPayload = {
+            surveyId: surveyResponse.id,
+            hospitalVisits: surveyResponse.hospitalVisits,
+            gender: surveyResponse.gender,
+            region: surveyResponse.region,
+            premiumRange: surveyResponse.premiumRange,
+            birthDate: surveyResponse.birthDate,
+            insuranceTypes: surveyResponse.insuranceTypes,
+            name: surveyResponse.name,
+            phone: surveyResponse.phone,
+            consultationTime: surveyResponse.consultationTime,
+            analysis: analysisResult ? {
+              score: analysisResult.score,
+              peerAverage: analysisResult.peerAverage,
+              peerMedian: analysisResult.peerMedian,
+              difference: analysisResult.difference,
+              recommendations: analysisResult.recommendations
+            } : null
+          };
+
+          // 구글시트로 전송
+          const result = await sendToGoogleSheets('survey_complete', googleSheetsPayload);
+
+          if (result.success) {
+            successCount++;
+            console.log(`✅ 전송 성공: ID ${surveyResponse.id}`);
+          } else {
+            failureCount++;
+            console.error(`❌ 전송 실패: ID ${surveyResponse.id}`, result);
+          }
+
+          results.push({
+            surveyId: surveyResponse.id,
+            name: surveyResponse.name,
+            success: result.success,
+            message: result.message || result.error
+          });
+
+          // 요청 간격 조절 (서버 부하 방지)
+          await new Promise(resolve => setTimeout(resolve, 500));
+
+        } catch (error) {
+          failureCount++;
+          console.error(`❌ 전송 오류: ID ${surveyResponse.id}`, error);
+          results.push({
+            surveyId: surveyResponse.id,
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error'
+          });
+        }
+      }
+
+      console.log(`📊 재전송 완료: 성공 ${successCount}건, 실패 ${failureCount}건`);
+
+      res.json({
+        success: true,
+        message: `구글시트 재전송 완료: 성공 ${successCount}건, 실패 ${failureCount}건`,
+        summary: {
+          total: allSurveyResponses.length,
+          success: successCount,
+          failure: failureCount
+        },
+        details: results
+      });
+
+    } catch (error) {
+      console.error('구글시트 일괄 재전송 오류:', error);
+      res.status(500).json({
+        success: false,
+        message: '구글시트 일괄 재전송 중 오류가 발생했습니다.',
+        error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
   });
