@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { apiRequest } from "@/lib/queryClient";
 
 interface ResultsDashboardProps {
   analysisResult: any;
@@ -28,20 +27,6 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
       return () => clearInterval(timer);
     }
   }, [analysisResult]);
-
-  // 전화 버튼 클릭 로그 전송
-  const handlePhoneClick = async () => {
-    try {
-      await apiRequest('POST', '/api/phone-log', {
-        surveyId: analysisResult?.surveyResponseId || 'unknown',
-        name: surveyData?.name || '미제공',
-        phone: '1660-2426'
-      });
-      console.log('✅ 전화 버튼 클릭 로그 전송 완료');
-    } catch (error) {
-      console.error('❌ 전화 버튼 클릭 로그 전송 실패:', error);
-    }
-  };
 
   if (!analysisResult) return null;
 
@@ -243,43 +228,6 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
           </div>
         </div>
 
-        {/* Phone CTA */}
-        <div className="bg-primary p-10 rounded-3xl text-center text-white relative overflow-hidden shadow-2xl">
-          <div className="absolute top-0 left-0 w-full h-full bg-white/10"></div>
-          <div className="relative z-10">
-            <h3 className="text-4xl font-black mb-6 drop-shadow-lg">📞 전문가 바로 상담</h3>
-            <p className="text-xl mb-10 text-white/95 font-medium max-w-2xl mx-auto">보험 전문가와 바로 통화하여 맞춤 상담을 받아보세요</p>
-            
-            <a 
-              href="tel:1660-2426"
-              onClick={handlePhoneClick}
-              className="inline-block bg-white text-primary px-10 py-5 rounded-full font-black text-xl hover:bg-opacity-95 transition-all shadow-2xl hover:scale-105 active:scale-95"
-              data-testid="button-phone-call"
-            >
-              <i className="fas fa-phone-alt mr-3"></i>
-              전문가 바로 전화하기
-            </a>
-            
-            <div className="flex justify-center gap-12 mt-10 text-white/90">
-              <div className="flex items-center gap-2">
-                <i className="fas fa-check text-accent"></i>
-                <span className="font-semibold">즉시 연결</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <i className="fas fa-check text-accent"></i>
-                <span className="font-semibold">전문 설계사</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <i className="fas fa-check text-accent"></i>
-                <span className="font-semibold">맞춤 상담</span>
-              </div>
-            </div>
-            
-            <div className="mt-8 text-2xl font-bold text-accent">
-              ☎️ 1660-2426
-            </div>
-          </div>
-        </div>
       </div>
 
     </div>
