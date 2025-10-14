@@ -333,7 +333,7 @@ function premiumRangeToNumber(premiumRange: string): number {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // Check if phone number already exists
+  // Check if phone number already exists (중복 허용)
   app.post("/api/check-phone", async (req, res) => {
     try {
       const { phone } = req.body;
@@ -345,24 +345,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // 하이픈 제거하고 숫자만 검사
-      const cleanPhone = phone.replace(/[^0-9]/g, '');
-      
-      // 기존 설문 응답 확인
-      const existingSurvey = await storage.getSurveyResponseByPhone(phone);
-      
-      if (existingSurvey) {
-        return res.json({
-          success: false,
-          isDuplicate: true,
-          message: "이미 등록된 전화번호입니다. 동일한 번호로는 재신청이 불가능합니다.",
-          existingData: {
-            name: existingSurvey.name,
-            createdAt: existingSurvey.createdAt
-          }
-        });
-      }
-
+      // 중복 번호 허용 - 항상 성공 응답
       return res.json({
         success: true,
         isDuplicate: false,
