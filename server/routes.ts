@@ -20,6 +20,7 @@ const SOLAPI_API_KEY = process.env.SOLAPI_API_KEY;
 const SOLAPI_API_SECRET = process.env.SOLAPI_API_SECRET;
 const SOLAPI_PFID = process.env.SOLAPI_PFID;
 const SOLAPI_TEMPLATE_ID = process.env.SOLAPI_TEMPLATE_ID;
+const SOLAPI_SENDER_NUMBER = process.env.SOLAPI_SENDER_NUMBER;
 
 
 // API 키 유틸리티 함수들
@@ -327,11 +328,23 @@ async function sendToGoogleSheets(action: string, payload: any) {
 
 // 알림톡 발송 함수
 async function sendAlimtalk(phone: string, name: string, templateVariables: Record<string, string> = {}) {
-  console.log(`📱 알림톡 발송 시작 - 수신자: ${name} (${phone})`);
+  // 전화번호 마스킹 (로그용)
+  const maskedPhone = phone.length >= 7 ? phone.substring(0, 3) + '****' + phone.substring(phone.length - 4) : phone;
+  console.log(`📱 알림톡 발송 시작 - 수신자: ${name} (${maskedPhone})`);
   
-  if (!SOLAPI_API_KEY || !SOLAPI_API_SECRET || !SOLAPI_PFID || !SOLAPI_TEMPLATE_ID) {
-    console.warn('⚠️ 솔라피 설정이 완료되지 않았습니다. 알림톡 발송을 건너뜁니다.');
-    return { success: false, message: 'Solapi configuration not complete' };
+  if (!SOLAPI_API_KEY || !SOLAPI_API_SECRET || !SOLAPI_PFID || !SOLAPI_TEMPLATE_ID || !SOLAPI_SENDER_NUMBER) {
+    const missingVars = [];
+    if (!SOLAPI_API_KEY) missingVars.push('SOLAPI_API_KEY');
+    if (!SOLAPI_API_SECRET) missingVars.push('SOLAPI_API_SECRET');
+    if (!SOLAPI_PFID) missingVars.push('SOLAPI_PFID');
+    if (!SOLAPI_TEMPLATE_ID) missingVars.push('SOLAPI_TEMPLATE_ID');
+    if (!SOLAPI_SENDER_NUMBER) missingVars.push('SOLAPI_SENDER_NUMBER');
+    
+    console.error(`❌ 솔라피 설정 누락: ${missingVars.join(', ')}`);
+    return { 
+      success: false, 
+      message: `Solapi configuration incomplete: ${missingVars.join(', ')}` 
+    };
   }
 
   try {
@@ -339,10 +352,11 @@ async function sendAlimtalk(phone: string, name: string, templateVariables: Reco
     
     // 전화번호 포맷 정리 (하이픈 제거)
     const cleanPhone = phone.replace(/[^0-9]/g, '');
+    const cleanSender = SOLAPI_SENDER_NUMBER.replace(/[^0-9]/g, '');
     
     const messageData = {
       to: cleanPhone,
-      from: cleanPhone, // 발신번호 (대체발송용, 실제로는 알림톡으로 발송됨)
+      from: cleanSender, // 솔라피에 등록된 발신번호 사용
       kakaoOptions: {
         pfId: SOLAPI_PFID,
         templateId: SOLAPI_TEMPLATE_ID,
@@ -350,17 +364,31 @@ async function sendAlimtalk(phone: string, name: string, templateVariables: Reco
       }
     };
 
-    console.log('📤 알림톡 발송 데이터:', JSON.stringify(messageData, null, 2));
+    // 로그에는 마스킹된 정보만 출력
+    console.log('📤 알림톡 발송 요청:', {
+      to: maskedPhone,
+      from: cleanSender.substring(0, 3) + '****' + cleanSender.substring(cleanSender.length - 4),
+      templateId: SOLAPI_TEMPLATE_ID,
+      variables: templateVariables
+    });
     
     const result = await messageService.send(messageData);
-    console.log('✅ 알림톡 발송 성공:', result);
+    console.log('✅ 알림톡 발송 성공:', { 
+      messageId: result.messageId || 'unknown',
+      statusCode: result.statusCode || result.status 
+    });
     
     return { success: true, result };
   } catch (error) {
-    console.error('❌ 알림톡 발송 실패:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error('❌ 알림톡 발송 실패:', {
+      error: errorMessage,
+      recipient: maskedPhone
+    });
+    
     return { 
       success: false, 
-      error: error instanceof Error ? error.message : 'Unknown error' 
+      error: errorMessage
     };
   }
 }
@@ -517,9 +545,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           customerName,
           alimtalkVariables
         );
-        console.log('📱 알림톡 발송 결과:', alimtalkResult);
+        
+        if (!alimtalkResult.success) {
+          console.error('📱 알림톡 발송 실패:', alimtalkResult.error || alimtalkResult.message);
+        }
       } catch (error) {
-        console.error('📱 알림톡 발송 오류:', error);
+        console.error('📱 알림톡 발송 예외:', error instanceof Error ? error.message : error);
       }
       
       res.json({
