@@ -503,6 +503,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } catch (error) {
         console.error('🚨 구글 시트 연동 오류:', error);
       }
+
+      // 📱 알림톡 발송 (설문 완료 확인 메시지)
+      try {
+        const alimtalkVariables = {
+          "#{고객명}": validatedData.name || "고객님",
+          "#{점수}": score.toString()
+        };
+        
+        const alimtalkResult = await sendAlimtalk(
+          validatedData.phone, 
+          validatedData.name || "고객님",
+          alimtalkVariables
+        );
+        console.log('📱 알림톡 발송 결과:', alimtalkResult);
+      } catch (error) {
+        console.error('📱 알림톡 발송 오류:', error);
+      }
       
       res.json({
         success: true,
