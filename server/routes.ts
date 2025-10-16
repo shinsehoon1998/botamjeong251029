@@ -506,14 +506,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // 📱 알림톡 발송 (설문 완료 확인 메시지)
       try {
+        const customerName = validatedData.name || "고객님";
         const alimtalkVariables = {
-          "#{고객명}": validatedData.name || "고객님",
+          "#{고객명}": customerName,
           "#{점수}": score.toString()
         };
         
         const alimtalkResult = await sendAlimtalk(
-          validatedData.phone, 
-          validatedData.name || "고객님",
+          validatedData.phone || "", 
+          customerName,
           alimtalkVariables
         );
         console.log('📱 알림톡 발송 결과:', alimtalkResult);
