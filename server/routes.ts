@@ -373,10 +373,7 @@ async function sendAlimtalk(phone: string, name: string, templateVariables: Reco
     });
     
     const result = await messageService.send(messageData);
-    console.log('✅ 알림톡 발송 성공:', { 
-      messageId: result.messageId || 'unknown',
-      statusCode: result.statusCode || result.status 
-    });
+    console.log('✅ 알림톡 발송 성공:', result);
     
     return { success: true, result };
   } catch (error) {
