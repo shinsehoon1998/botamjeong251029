@@ -10,9 +10,16 @@ import {
 } from "@shared/schema";
 import { insuranceData, regionFactor, calculateAgeGroup, calculateInsuranceScore } from "../client/src/lib/insurance-data";
 import { randomBytes, createHash } from "crypto";
+import { SolapiMessageService } from "solapi";
 
 // 구글 앱스크립트 연동 설정
 const GOOGLE_APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
+
+// 솔라피 설정
+const SOLAPI_API_KEY = process.env.SOLAPI_API_KEY;
+const SOLAPI_API_SECRET = process.env.SOLAPI_API_SECRET;
+const SOLAPI_PFID = process.env.SOLAPI_PFID;
+const SOLAPI_TEMPLATE_ID = process.env.SOLAPI_TEMPLATE_ID;
 
 
 // API 키 유틸리티 함수들
@@ -311,6 +318,46 @@ async function sendToGoogleSheets(action: string, payload: any) {
   } catch (error) {
     console.error(`❌ 구글 시트 전송 실패 (${action}):`, error);
     console.error('❌ 오류 스택:', error instanceof Error ? error.stack : 'No stack available');
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    };
+  }
+}
+
+// 알림톡 발송 함수
+async function sendAlimtalk(phone: string, name: string, templateVariables: Record<string, string> = {}) {
+  console.log(`📱 알림톡 발송 시작 - 수신자: ${name} (${phone})`);
+  
+  if (!SOLAPI_API_KEY || !SOLAPI_API_SECRET || !SOLAPI_PFID || !SOLAPI_TEMPLATE_ID) {
+    console.warn('⚠️ 솔라피 설정이 완료되지 않았습니다. 알림톡 발송을 건너뜁니다.');
+    return { success: false, message: 'Solapi configuration not complete' };
+  }
+
+  try {
+    const messageService = new SolapiMessageService(SOLAPI_API_KEY, SOLAPI_API_SECRET);
+    
+    // 전화번호 포맷 정리 (하이픈 제거)
+    const cleanPhone = phone.replace(/[^0-9]/g, '');
+    
+    const messageData = {
+      to: cleanPhone,
+      from: cleanPhone, // 발신번호 (대체발송용, 실제로는 알림톡으로 발송됨)
+      kakaoOptions: {
+        pfId: SOLAPI_PFID,
+        templateId: SOLAPI_TEMPLATE_ID,
+        variables: templateVariables
+      }
+    };
+
+    console.log('📤 알림톡 발송 데이터:', JSON.stringify(messageData, null, 2));
+    
+    const result = await messageService.send(messageData);
+    console.log('✅ 알림톡 발송 성공:', result);
+    
+    return { success: true, result };
+  } catch (error) {
+    console.error('❌ 알림톡 발송 실패:', error);
     return { 
       success: false, 
       error: error instanceof Error ? error.message : 'Unknown error' 
