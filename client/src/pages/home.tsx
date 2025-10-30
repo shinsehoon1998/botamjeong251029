@@ -1,12 +1,95 @@
 import { useLocation } from "wouter";
+import { useState, useEffect, useRef } from "react";
 import HeroSection from "@/components/hero-section";
 
 export default function Home() {
   const [, navigate] = useLocation();
+  const [isVisible, setIsVisible] = useState(false);
+  const [countPremiumBefore, setCountPremiumBefore] = useState(0);
+  const [countPremiumAfter, setCountPremiumAfter] = useState(0);
+  const [countCoverageBefore, setCountCoverageBefore] = useState(0);
+  const [countCoverageAfter, setCountCoverageAfter] = useState(0);
+  const sectionRef = useRef<HTMLDivElement>(null);
 
   const startSurvey = () => {
     navigate('/insure');
   };
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !isVisible) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+
+    return () => {
+      if (sectionRef.current) {
+        observer.unobserve(sectionRef.current);
+      }
+    };
+  }, [isVisible]);
+
+  useEffect(() => {
+    if (!isVisible) return;
+
+    // 보험료 Before 카운트업
+    const premiumBeforeInterval = setInterval(() => {
+      setCountPremiumBefore(prev => {
+        if (prev >= 34) {
+          clearInterval(premiumBeforeInterval);
+          return 34;
+        }
+        return prev + 2;
+      });
+    }, 30);
+
+    // 보험료 After 카운트업
+    const premiumAfterInterval = setInterval(() => {
+      setCountPremiumAfter(prev => {
+        if (prev >= 20) {
+          clearInterval(premiumAfterInterval);
+          return 20;
+        }
+        return prev + 1;
+      });
+    }, 30);
+
+    // 보장 Before 카운트업
+    const coverageBeforeInterval = setInterval(() => {
+      setCountCoverageBefore(prev => {
+        if (prev >= 8) {
+          clearInterval(coverageBeforeInterval);
+          return 8;
+        }
+        return prev + 1;
+      });
+    }, 50);
+
+    // 보장 After 카운트업
+    const coverageAfterInterval = setInterval(() => {
+      setCountCoverageAfter(prev => {
+        if (prev >= 16) {
+          clearInterval(coverageAfterInterval);
+          return 16;
+        }
+        return prev + 1;
+      });
+    }, 40);
+
+    return () => {
+      clearInterval(premiumBeforeInterval);
+      clearInterval(premiumAfterInterval);
+      clearInterval(coverageBeforeInterval);
+      clearInterval(coverageAfterInterval);
+    };
+  }, [isVisible]);
 
   return (
     <div className="min-h-screen pb-24">
@@ -61,7 +144,7 @@ export default function Home() {
       <HeroSection onStartSurvey={startSurvey} />
 
       {/* Before & After 비교 섹션 */}
-      <section className="py-16 px-4 bg-slate-50" data-testid="section-before-after">
+      <section ref={sectionRef} className="py-16 px-4 bg-slate-50" data-testid="section-before-after">
         <div className="max-w-5xl mx-auto">
           {/* 타이틀 */}
           <div className="text-center mb-12">
@@ -74,7 +157,9 @@ export default function Home() {
           </div>
 
           {/* 보험료 비교 */}
-          <div className="bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-slate-200 mb-8">
+          <div className={`bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-slate-200 mb-8 transition-all duration-1000 ${
+            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+          }`}>
             <h3 className="text-xl md:text-2xl font-bold text-slate-800 mb-8 text-center">
               💰 월 보험료 변화
             </h3>
@@ -82,16 +167,23 @@ export default function Home() {
               {/* Before */}
               <div className="flex-1 text-center">
                 <div className="text-sm text-slate-500 font-medium mb-2">Before</div>
-                <div className="text-3xl md:text-5xl font-black text-slate-700 mb-4">34만원</div>
+                <div className="text-3xl md:text-5xl font-black text-slate-700 mb-4 transition-all duration-500">
+                  {countPremiumBefore}만원
+                </div>
                 <div className="h-16 md:h-24 bg-slate-300 rounded-lg relative overflow-hidden">
-                  <div className="absolute bottom-0 left-0 right-0 bg-slate-500 h-full"></div>
+                  <div 
+                    className="absolute bottom-0 left-0 right-0 bg-slate-500 transition-all duration-1000 ease-out"
+                    style={{ height: isVisible ? '100%' : '0%' }}
+                  ></div>
                 </div>
               </div>
 
               {/* 화살표 */}
-              <div className="flex flex-col items-center gap-2">
-                <div className="text-4xl md:text-5xl">→</div>
-                <div className="bg-secondary text-white px-4 py-2 rounded-full font-black text-sm md:text-base whitespace-nowrap">
+              <div className={`flex flex-col items-center gap-2 transition-all duration-700 delay-500 ${
+                isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
+              }`}>
+                <div className="text-4xl md:text-5xl animate-pulse">→</div>
+                <div className="bg-secondary text-white px-4 py-2 rounded-full font-black text-sm md:text-base whitespace-nowrap animate-bounce">
                   -14만원
                 </div>
               </div>
@@ -99,19 +191,28 @@ export default function Home() {
               {/* After */}
               <div className="flex-1 text-center">
                 <div className="text-sm text-primary font-medium mb-2">After</div>
-                <div className="text-3xl md:text-5xl font-black text-primary mb-4">20만원</div>
+                <div className="text-3xl md:text-5xl font-black text-primary mb-4 transition-all duration-500">
+                  {countPremiumAfter}만원
+                </div>
                 <div className="h-16 md:h-24 bg-blue-100 rounded-lg relative overflow-hidden">
-                  <div className="absolute bottom-0 left-0 right-0 bg-primary h-[59%]"></div>
+                  <div 
+                    className="absolute bottom-0 left-0 right-0 bg-primary transition-all duration-1000 ease-out delay-300"
+                    style={{ height: isVisible ? '59%' : '0%' }}
+                  ></div>
                 </div>
               </div>
             </div>
-            <div className="text-center text-sm text-slate-500 font-medium mt-4">
+            <div className={`text-center text-sm text-slate-500 font-medium mt-4 transition-all duration-700 delay-700 ${
+              isVisible ? 'opacity-100' : 'opacity-0'
+            }`}>
               ↓ 약 41% 절감
             </div>
           </div>
 
           {/* 보장 항목 비교 */}
-          <div className="bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-slate-200 mb-12">
+          <div className={`bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-slate-200 mb-12 transition-all duration-1000 delay-200 ${
+            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+          }`}>
             <h3 className="text-xl md:text-2xl font-bold text-slate-800 mb-8 text-center">
               🛡️ 보장 항목 변화
             </h3>
@@ -119,16 +220,23 @@ export default function Home() {
               {/* Before */}
               <div className="flex-1 text-center">
                 <div className="text-sm text-slate-500 font-medium mb-2">Before</div>
-                <div className="text-3xl md:text-5xl font-black text-slate-700 mb-4">8개</div>
+                <div className="text-3xl md:text-5xl font-black text-slate-700 mb-4 transition-all duration-500">
+                  {countCoverageBefore}개
+                </div>
                 <div className="h-16 md:h-24 bg-slate-300 rounded-lg relative overflow-hidden">
-                  <div className="absolute bottom-0 left-0 right-0 bg-slate-500 h-full"></div>
+                  <div 
+                    className="absolute bottom-0 left-0 right-0 bg-slate-500 transition-all duration-1000 ease-out delay-200"
+                    style={{ height: isVisible ? '100%' : '0%' }}
+                  ></div>
                 </div>
               </div>
 
               {/* 화살표 */}
-              <div className="flex flex-col items-center gap-2">
-                <div className="text-4xl md:text-5xl">→</div>
-                <div className="bg-accent text-white px-4 py-2 rounded-full font-black text-sm md:text-base whitespace-nowrap">
+              <div className={`flex flex-col items-center gap-2 transition-all duration-700 delay-700 ${
+                isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
+              }`}>
+                <div className="text-4xl md:text-5xl animate-pulse">→</div>
+                <div className="bg-accent text-white px-4 py-2 rounded-full font-black text-sm md:text-base whitespace-nowrap animate-bounce">
                   +8개
                 </div>
               </div>
@@ -136,13 +244,20 @@ export default function Home() {
               {/* After */}
               <div className="flex-1 text-center">
                 <div className="text-sm text-accent font-medium mb-2">After</div>
-                <div className="text-3xl md:text-5xl font-black text-accent mb-4">16개</div>
+                <div className="text-3xl md:text-5xl font-black text-accent mb-4 transition-all duration-500">
+                  {countCoverageAfter}개
+                </div>
                 <div className="h-16 md:h-24 bg-green-100 rounded-lg relative overflow-hidden">
-                  <div className="absolute bottom-0 left-0 right-0 bg-accent h-full"></div>
+                  <div 
+                    className="absolute bottom-0 left-0 right-0 bg-accent transition-all duration-1000 ease-out delay-500"
+                    style={{ height: isVisible ? '100%' : '0%' }}
+                  ></div>
                 </div>
               </div>
             </div>
-            <div className="text-center text-sm text-slate-500 font-medium mt-4">
+            <div className={`text-center text-sm text-slate-500 font-medium mt-4 transition-all duration-700 delay-900 ${
+              isVisible ? 'opacity-100' : 'opacity-0'
+            }`}>
               ↑ 2배 증가
             </div>
           </div>
