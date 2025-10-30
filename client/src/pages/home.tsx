@@ -149,6 +149,104 @@ export default function Home() {
         </div>
       </section>
 
+      {/* 고객 후기 섹션 */}
+      <section className="py-16 px-4 bg-white" data-testid="section-reviews">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-black text-slate-800 mb-4">
+              💬 고객 후기
+            </h2>
+            <p className="text-lg md:text-xl text-slate-600 font-medium">
+              이미 많은 분들이 보멘토와 함께 보험료를 절감했어요
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 mb-8">
+            {/* 후기 1 */}
+            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 hover:shadow-xl transition-shadow">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="flex text-amber-400">
+                  {'★★★★★'.split('').map((star, i) => (
+                    <span key={i} className="text-xl">{star}</span>
+                  ))}
+                </div>
+                <span className="text-sm font-bold text-slate-700">5.0</span>
+              </div>
+              <p className="text-slate-700 mb-4 leading-relaxed">
+                "10년 넘게 가입한 보험인데 중복 특약이 이렇게 많은 줄 몰랐어요. 월 12만원이나 절감됐습니다!"
+              </p>
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center">
+                  <span className="font-bold text-primary">김</span>
+                </div>
+                <div>
+                  <div className="font-bold text-slate-800">김*영 님</div>
+                  <div className="text-xs text-slate-500">서울 강남구, 42세</div>
+                </div>
+              </div>
+            </div>
+
+            {/* 후기 2 */}
+            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 hover:shadow-xl transition-shadow">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="flex text-amber-400">
+                  {'★★★★★'.split('').map((star, i) => (
+                    <span key={i} className="text-xl">{star}</span>
+                  ))}
+                </div>
+                <span className="text-sm font-bold text-slate-700">5.0</span>
+              </div>
+              <p className="text-slate-700 mb-4 leading-relaxed">
+                "보장은 더 좋아지고 보험료는 줄었어요. 전문가 상담도 친절하고 정확해서 만족합니다."
+              </p>
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 bg-accent/20 rounded-full flex items-center justify-center">
+                  <span className="font-bold text-accent">이</span>
+                </div>
+                <div>
+                  <div className="font-bold text-slate-800">이*수 님</div>
+                  <div className="text-xs text-slate-500">경기 수원시, 38세</div>
+                </div>
+              </div>
+            </div>
+
+            {/* 후기 3 */}
+            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 hover:shadow-xl transition-shadow">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="flex text-amber-400">
+                  {'★★★★★'.split('').map((star, i) => (
+                    <span key={i} className="text-xl">{star}</span>
+                  ))}
+                </div>
+                <span className="text-sm font-bold text-slate-700">5.0</span>
+              </div>
+              <p className="text-slate-700 mb-4 leading-relaxed">
+                "3분이면 끝나는 간단한 진단으로 연 180만원을 절약할 수 있었습니다. 강력 추천!"
+              </p>
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 bg-secondary/20 rounded-full flex items-center justify-center">
+                  <span className="font-bold text-secondary">박</span>
+                </div>
+                <div>
+                  <div className="font-bold text-slate-800">박*민 님</div>
+                  <div className="text-xs text-slate-500">부산 해운대구, 45세</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 통계 요약 */}
+          <div className="text-center">
+            <div className="inline-flex items-center gap-2 bg-amber-50 px-6 py-3 rounded-full border border-amber-200">
+              <span className="text-2xl">⭐</span>
+              <span className="text-lg font-bold text-slate-800">평균 평점 4.9/5.0</span>
+              <span className="text-slate-600">|</span>
+              <span className="text-lg font-bold text-slate-800">1,000+ 만족 고객</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 하단 고정 CTA 버튼 */}
       <div 
         className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 shadow-2xl safe-area-inset"
