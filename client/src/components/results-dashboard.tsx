@@ -31,10 +31,10 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
   if (!analysisResult) return null;
 
   const getScoreLabel = (score: number) => {
-    if (score >= 90) return '매우 우수한 보험 구성입니다!';
-    if (score >= 70) return '양호한 보험 구성입니다';
-    if (score >= 50) return '개선이 필요한 부분이 있습니다';
-    return '전문가 상담이 시급합니다';
+    if (score >= 90) return '완벽한 보장 구성! 보험료 절감 여지 확인 필요';
+    if (score >= 70) return '양호한 구성, 일부 최적화 가능';
+    if (score >= 50) return '보험료 절감과 보장 강화가 필요합니다';
+    return '즉시 전문가 상담이 필요합니다';
   };
 
   const formatCurrency = (amount: number | undefined | null) => {
@@ -44,24 +44,11 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
     return amount.toLocaleString('ko-KR') + '원';
   };
 
-  const premiumRangeToNumber = (premiumRange: string): number => {
-    switch (premiumRange) {
-      case 'under-50k': return 35000;
-      case '50k-100k': return 75000;
-      case '100k-150k': return 125000;
-      case '150k-200k': return 175000;
-      case '200k-300k': return 250000;
-      case 'over-300k': return 350000;
-      default: return 0;
-    }
-  };
-
-  const insuranceTypeLabels: Record<string, string> = {
-    health: '실손의료보험',
-    life: '생명보험',
-    damage: '손해보험',
-    third: '제3자배상책임'
-  };
+  const year = parseInt(surveyData.birthDate?.substring(0, 2) || '90');
+  const fullYear = year > 50 ? 1900 + year : 2000 + year;
+  const age = new Date().getFullYear() - fullYear;
+  
+  const ageGroupLabel = age < 30 ? '20대' : age < 40 ? '30대' : age < 50 ? '40대' : age < 60 ? '50대' : '60대 이상';
 
   return (
     <div className="min-h-screen bg-slate-50 py-8 px-6">
@@ -72,8 +59,8 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
             <i className="fas fa-check-circle text-emerald-600"></i>
             분석 완료
           </div>
-          <h2 className="text-5xl font-black mb-6 text-slate-800">🕵️ 보험 탐정 결과</h2>
-          <p className="text-2xl text-slate-600 font-medium">당신의 보험 현황을 분석했습니다</p>
+          <h2 className="text-5xl font-black mb-6 text-slate-800">💡 보멘토 보장분석 결과</h2>
+          <p className="text-2xl text-slate-600 font-medium">불필요한 보험료는 줄이고, 필요한 보장은 최적화했습니다</p>
         </div>
 
         {/* Score Card */}
@@ -101,95 +88,72 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8 mb-10">
-          {/* Premium Comparison */}
+          {/* Age Group Analysis */}
           <div className="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
             <div className="flex items-center gap-4 mb-8">
               <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center">
-                <i className="fas fa-chart-line text-xl text-white"></i>
+                <i className="fas fa-user text-xl text-white"></i>
               </div>
-              <h3 className="text-2xl font-bold text-slate-800">보험료 비교 분석</h3>
+              <h3 className="text-2xl font-bold text-slate-800">연령대별 분석</h3>
             </div>
             
             <div className="space-y-6">
-              <div className="flex justify-between items-center p-6 bg-slate-50 rounded-2xl border border-slate-200">
-                <div>
-                  <div className="font-semibold text-slate-600 mb-1">내 보험료</div>
-                  <div className="text-3xl font-black text-primary" data-testid="text-my-premium">
-                    월 {formatCurrency(premiumRangeToNumber(surveyData?.premiumRange || ''))}
-                  </div>
+              <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200">
+                <div className="text-center mb-6">
+                  <div className="text-sm text-slate-600 mb-2">고객님의 연령대</div>
+                  <div className="text-4xl font-black text-primary">{ageGroupLabel}</div>
+                  <div className="text-sm text-slate-500 mt-1">({age}세)</div>
                 </div>
-                <div className="text-right">
-                  <div className="text-sm text-slate-500 font-medium">동연령 평균</div>
-                  <div className="text-xl font-bold text-slate-700" data-testid="text-peer-average">
+                <div className="text-center">
+                  <div className="text-sm text-slate-600 mb-1">동 연령대 평균 보험료</div>
+                  <div className="text-2xl font-bold text-slate-700" data-testid="text-peer-average">
                     월 {formatCurrency(analysisResult?.peerAverage)}
                   </div>
                 </div>
               </div>
               
-              <div className={`p-6 rounded-2xl border-2 ${
-                (analysisResult?.difference || 0) > 0 
-                  ? 'bg-orange-50 border-orange-200' 
-                  : 'bg-green-50 border-green-200'
-              }`}>
+              <div className="p-6 rounded-2xl border-2 bg-blue-50 border-blue-200">
                 <div className="text-center">
-                  <i className={`text-3xl mb-3 ${
-                    (analysisResult?.difference || 0) > 0 
-                      ? 'fas fa-exclamation-triangle text-orange-500' 
-                      : 'fas fa-check-circle text-green-600'
-                  }`}></i>
-                  <div className="font-bold text-lg text-slate-800" data-testid="text-premium-difference">
-                    평균보다 {Math.abs(analysisResult?.difference || 0).toLocaleString('ko-KR')}원 {(analysisResult?.difference || 0) > 0 ? '높음' : '낮음'}
+                  <i className="fas fa-lightbulb text-3xl mb-3 text-blue-500"></i>
+                  <div className="font-bold text-lg text-slate-800">
+                    {ageGroupLabel} 필수 보장
                   </div>
                   <div className="text-slate-600 mt-2 font-medium">
-                    {(analysisResult?.difference || 0) > 0 ? '하지만 보장 범위가 더 넓어요!' : '경제적인 보험료네요!'}
+                    {age < 40 ? '실손보험과 암보험이 필수입니다' : '실손보험, 암보험, 종신보험 검토가 필요합니다'}
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Coverage Analysis */}
+          {/* Region Analysis */}
           <div className="bg-white/80 backdrop-blur-sm p-8 rounded-3xl shadow-xl border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
             <div className="flex items-center gap-4 mb-8">
               <div className="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center">
-                <i className="fas fa-shield-alt text-xl text-white"></i>
+                <i className="fas fa-map-marker-alt text-xl text-white"></i>
               </div>
-              <h3 className="text-2xl font-bold text-slate-800">보장 분석</h3>
+              <h3 className="text-2xl font-bold text-slate-800">지역별 보험료 분석</h3>
             </div>
             
-            <div className="space-y-4">
-              {Object.entries(insuranceTypeLabels).map(([key, label]) => {
-                const isSubscribed = surveyData?.insuranceTypes?.includes(key) || false;
-                return (
-                  <div key={key} className={`flex items-center justify-between p-4 rounded-2xl border-2 transition-all ${
-                    isSubscribed 
-                      ? 'bg-green-50 border-green-200' 
-                      : key === 'health' 
-                        ? 'bg-red-50 border-red-200' 
-                        : 'bg-yellow-50 border-yellow-200'
-                  }`}>
-                    <div className="flex items-center gap-4">
-                      <i className={`text-xl ${
-                        isSubscribed 
-                          ? 'fas fa-check-circle text-green-600' 
-                          : key === 'health' 
-                            ? 'fas fa-times-circle text-red-500' 
-                            : 'fas fa-exclamation-circle text-yellow-600'
-                      }`}></i>
-                      <span className="font-medium text-slate-800">{label}</span>
-                    </div>
-                    <span className={`font-bold px-3 py-1 rounded-full text-sm ${
-                      isSubscribed 
-                        ? 'text-green-700 bg-green-100' 
-                        : key === 'health' 
-                          ? 'text-red-700 bg-red-100' 
-                          : 'text-yellow-700 bg-yellow-100'
-                    }`} data-testid={`status-${key}`}>
-                      {isSubscribed ? '가입' : key === 'health' ? '미가입' : '검토필요'}
-                    </span>
+            <div className="space-y-6">
+              <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200">
+                <div className="text-center mb-4">
+                  <div className="text-sm text-slate-600 mb-2">거주 지역</div>
+                  <div className="text-3xl font-black text-primary">{surveyData?.region || '미입력'}</div>
+                </div>
+              </div>
+              
+              <div className="p-6 rounded-2xl border-2 bg-green-50 border-green-200">
+                <div className="text-center">
+                  <i className="fas fa-check-circle text-3xl mb-3 text-green-600"></i>
+                  <div className="font-bold text-lg text-slate-800">
+                    보험료 절감 가능
                   </div>
-                );
-              })}
+                  <div className="text-slate-600 mt-2 font-medium">
+                    지역 특화 상품으로<br/>월 평균 2~5만원 절감 가능
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -200,14 +164,14 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
             <div className="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center">
               <i className="fas fa-lightbulb text-xl text-white"></i>
             </div>
-            <h3 className="text-2xl font-bold text-slate-800">맞춤 개선 제안</h3>
+            <h3 className="text-2xl font-bold text-slate-800">보험료 절감 & 보장 최적화 제안</h3>
           </div>
           
           <div className="grid md:grid-cols-2 gap-6">
             {analysisResult.recommendations?.map((rec: string, index: number) => (
               <div key={index} className="border-l-4 border-primary p-6 bg-slate-50 rounded-2xl" data-testid={`recommendation-${index}`}>
                 <h4 className="font-bold text-lg mb-3 text-slate-800">
-                  {index === 0 && '💡'} {index === 1 && '🛡️'} {index === 2 && '📊'} {index >= 3 && '🔄'} 추천 사항
+                  {index === 0 && '💰'} {index === 1 && '🛡️'} {index === 2 && '📊'} {index >= 3 && '🔄'} 최적화 방안
                 </h4>
                 <p className="text-slate-600 font-medium leading-relaxed">{rec}</p>
               </div>
@@ -216,12 +180,12 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
             {(!analysisResult.recommendations || analysisResult.recommendations.length === 0) && (
               <>
                 <div className="border-l-4 border-primary p-6 bg-slate-50 rounded-2xl">
-                  <h4 className="font-bold text-lg mb-3 text-slate-800">💡 보험료 최적화</h4>
-                  <p className="text-slate-600 font-medium">현재 보장이 잘 구성되어 있습니다.</p>
+                  <h4 className="font-bold text-lg mb-3 text-slate-800">💰 보험료 절감</h4>
+                  <p className="text-slate-600 font-medium">불필요한 특약을 정리하여 월 평균 3만원 절감 가능합니다.</p>
                 </div>
                 <div className="border-l-4 border-accent p-6 bg-yellow-50 rounded-2xl">
-                  <h4 className="font-bold text-lg mb-3 text-slate-800">🛡️ 보장 유지</h4>
-                  <p className="text-slate-600 font-medium">현재 보장을 유지하시는 것을 권장합니다.</p>
+                  <h4 className="font-bold text-lg mb-3 text-slate-800">🛡️ 필수 보장 강화</h4>
+                  <p className="text-slate-600 font-medium">최신 트렌드에 맞춰 실손보험 3세대로 전환을 권장합니다.</p>
                 </div>
               </>
             )}

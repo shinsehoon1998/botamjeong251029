@@ -24,25 +24,24 @@ export default function HeroSection({ onStartSurvey }: HeroSectionProps) {
         }}
         data-testid="hero-badge"
       >
-        🔍 숨은 보험금 찾기
+        💰 보장분석 & 보험료 줄이기
       </div>
       
       {/* 개선된 타이틀 */}
       <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-slate-800 mb-8 leading-tight md:leading-tight lg:leading-tight max-w-4xl mx-auto">
-        <span className="block mb-2">내가 놓치고 있는</span>
-        <span className="block mb-2">보장은 없는지</span>
+        <span className="block mb-2">불필요한 보험료는 줄이고</span>
+        <span className="block mb-2">꼭 필요한 보장은</span>
         <span className="block">
           <span className="hero-highlight text-primary font-black">
-            보탐정
+            최신 트렌드에 맞게!
           </span>
-          <span>이 찾아드립니다</span>
         </span>
       </h1>
       
       {/* 개선된 서브타이틀 */}
       <p className="text-lg md:text-xl lg:text-2xl text-slate-600 font-medium mb-10 max-w-2xl mx-auto leading-relaxed">
-        AI 보험 탐정이 당신의 보험료를<br className="hidden sm:block" />
-        정확하게 분석해드려요
+        보멘토가 당신의 보험을<br className="hidden sm:block" />
+        정확하게 분석하고 최적화해드려요
       </p>
       
       {/* 개선된 버튼 */}
@@ -51,7 +50,7 @@ export default function HeroSection({ onStartSurvey }: HeroSectionProps) {
         data-testid="button-start-survey"
         className="start-button bg-primary text-white px-8 py-4 md:px-12 md:py-5 text-lg md:text-xl font-black rounded-full shadow-2xl hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 mb-16"
       >
-        무료 보험 탐정 시작하기
+        무료 보장분석 시작하기
       </button>
       
       {/* 개선된 카운터 섹션 */}

@@ -10,86 +10,11 @@ interface SurveyContainerProps {
 
 const questions = [
   {
-    id: 'hospitalVisits',
-    title: '3년 이내에 병원이나 약국에 간 적이 있나요?',
-    subtitle: '',
-    type: 'radio',
-    options: [
-      { value: 'yes', label: '네, 있어요', icon: '🏥', description: '정기 검진, 감기 등 포함' },
-      { value: 'no', label: '아니요, 없어요', icon: '💪', description: '아주 건강합니다' }
-    ]
-  },
-  {
-    id: 'gender',
-    title: '성별을 선택해주세요',
-    subtitle: '',
-    type: 'radio',
-    options: [
-      { value: 'male', label: '남성', icon: '👨' },
-      { value: 'female', label: '여성', icon: '👩' }
-    ]
-  },
-  {
-    id: 'region',
-    title: '거주 중인 지역을 선택해주세요',
-    subtitle: '',
-    type: 'select',
-    options: [
-      '서울', '경기', '인천', '부산', '대구', '광주', '대전', '울산',
-      '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'
-    ]
-  },
-  {
-    id: 'premiumRange',
-    title: '매달 납부 중인 전체 보험료는?',
-    subtitle: '',
-    type: 'premium-buttons',
-    options: [
-      { value: 'under-50k', label: '5만원 이하', icon: '💵' },
-      { value: '50k-100k', label: '5~10만원', icon: '💴' },
-      { value: '100k-150k', label: '10~15만원', icon: '💶' },
-      { value: '150k-200k', label: '15~20만원', icon: '💷' },
-      { value: '200k-300k', label: '20~30만원', icon: '💰' },
-      { value: 'over-300k', label: '30만원 이상', icon: '💎' }
-    ]
-  },
-  {
-    id: 'birthDate',
-    title: '생년월일을 입력해주세요',
-    subtitle: '생년월일 6자리를 입력해주세요 (예: 1990년 1월 1일 → 900101)',
-    type: 'date',
-    placeholder: '예: 900101'
-  },
-  {
-    id: 'insuranceTypes',
-    title: '가입한 보험을 모두 선택해주세요',
-    subtitle: '',
-    type: 'checkbox',
-    options: [
-      { value: 'health', label: '실손보험', icon: '🏥', description: '병원비, 약제비 보장' },
-      { value: 'life', label: '생명보험', icon: '💎', description: '사망, 질병 보장' },
-      { value: 'damage', label: '손해보험', icon: '🛡️', description: '재산, 상해 보장' },
-      { value: 'third', label: '제3자보험', icon: '⚖️', description: '배상책임 보장' },
-      { value: 'none', label: '보험 없음', icon: '❌', description: '현재 미가입' }
-    ]
-  },
-  {
     id: 'contact',
-    title: '쉬운 보험금 찾기 결과 받기',
-    subtitle: '',
+    title: '보장분석을 위한 기본 정보를 입력해주세요',
+    subtitle: '간단한 정보만 입력하시면 전문가가 맞춤 분석을 제공합니다',
     type: 'contact',
-    fields: ['name', 'phone']
-  },
-  {
-    id: 'consultationTime',
-    title: '무료 상담 희망 시간대',
-    subtitle: '',
-    type: 'radio',
-    options: [
-      { value: 'morning', label: '오전', icon: '🌅', description: '9시-12시' },
-      { value: 'afternoon', label: '오후', icon: '☀️', description: '12시-18시' },
-      { value: 'evening', label: '저녁', icon: '🌙', description: '18시-21시' }
-    ]
+    fields: ['name', 'phone', 'birthDate', 'region']
   }
 ];
 
@@ -168,17 +93,17 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
 
   const validateCurrentQuestion = () => {
     const question = questions[currentQuestion];
-    const answer = answers[question.id];
 
     if (question.type === 'contact') {
-      if (!answers.name || !answers.phone) {
+      if (!answers.name || !answers.phone || !answers.birthDate || !answers.region) {
         toast({
           variant: "destructive",
           title: "입력 필요",
-          description: "이름과 전화번호를 모두 입력해주세요."
+          description: "모든 항목을 입력해주세요."
         });
         return false;
       }
+      
       // 전화번호 11자리 검증
       const phoneNumbers = answers.phone.replace(/[^0-9]/g, '');
       if (phoneNumbers.length !== 11) {
@@ -189,6 +114,17 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
         });
         return false;
       }
+      
+      // 생년월일 6자리 검증
+      if (answers.birthDate.length !== 6) {
+        toast({
+          variant: "destructive",
+          title: "생년월일 확인",
+          description: "생년월일 6자리를 입력해주세요. (예: 900101)"
+        });
+        return false;
+      }
+      
       if (!privacyConsent) {
         toast({
           variant: "destructive",
@@ -200,15 +136,6 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       return true;
     }
 
-    if (!answer || (Array.isArray(answer) && answer.length === 0) || answer === '') {
-      toast({
-        variant: "destructive",
-        title: "입력 필요",
-        description: "답변을 선택해주세요."
-      });
-      return false;
-    }
-
     return true;
   };
 
@@ -217,79 +144,47 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       return;
     }
 
-    if (currentQuestion < questions.length - 1) {
-      setCurrentQuestion(prev => prev + 1);
-    } else {
-      // Submit survey
-      const surveyData = {
-        hospitalVisits: answers.hospitalVisits || '',
-        gender: answers.gender || '',
-        region: answers.region || '',
-        premiumRange: answers.premiumRange || '',
-        birthDate: answers.birthDate || '',
-        insuranceTypes: Array.isArray(answers.insuranceTypes) ? answers.insuranceTypes : (answers.insuranceTypes ? [answers.insuranceTypes] : []),
-        name: answers.name || '',
-        phone: answers.phone || '',
-        consultationTime: answers.consultationTime || ''
-      };
-      
-      // 필수 필드 검증
-      const fieldNames = {
-        hospitalVisits: '병원 방문 여부',
-        gender: '성별',
-        region: '거주 지역',
-        premiumRange: '보험료 구간',
-        birthDate: '생년월일',
-        name: '이름',
-        phone: '전화번호',
-        consultationTime: '상담 희망 시간'
-      };
-      
-      const requiredFields = ['hospitalVisits', 'gender', 'region', 'premiumRange', 'birthDate', 'name', 'phone', 'consultationTime'] as const;
-      const missingFields = requiredFields.filter(field => {
-        const value = surveyData[field as keyof typeof surveyData];
-        return !value || value === '' || (Array.isArray(value) && value.length === 0);
-      });
-      
-      if (missingFields.length > 0) {
-        const missingFieldNames = missingFields.map(field => fieldNames[field]).join(', ');
-        toast({
-          variant: "destructive",
-          title: "입력 필요한 항목이 있습니다",
-          description: `다음 항목을 확인해주세요: ${missingFieldNames}`
-        });
-        return;
-      }
+    // Since we only have one question, submit directly
+    const surveyData = {
+      name: answers.name || '',
+      phone: answers.phone || '',
+      birthDate: answers.birthDate || '',
+      region: answers.region || '',
+      hospitalVisits: 'unknown',
+      gender: 'unknown',
+      premiumRange: 'unknown',
+      insuranceTypes: [],
+      consultationTime: 'unknown'
+    };
 
-      // 전화번호 중복 확인
-      checkPhoneMutation.mutate(surveyData.phone, {
-        onSuccess: (phoneCheckResult) => {
-          if (phoneCheckResult.isDuplicate) {
-            toast({
-              variant: "destructive", 
-              title: "이미 등록된 전화번호입니다",
-              description: "이 번호로 이미 분석을 받으셨습니다. 다른 번호를 입력하시거나 고객센터에 문의해주세요."
-            });
-          } else if (phoneCheckResult.success) {
-            // 중복이 아니면 설문 분석 진행
-            analyzeMutation.mutate(surveyData);
-          } else {
-            toast({
-              variant: "destructive",
-              title: "확인 실패",
-              description: phoneCheckResult.message || "전화번호 확인 중 오류가 발생했습니다."
-            });
-          }
-        },
-        onError: () => {
+    // 전화번호 중복 확인
+    checkPhoneMutation.mutate(surveyData.phone, {
+      onSuccess: (phoneCheckResult) => {
+        if (phoneCheckResult.isDuplicate) {
+          toast({
+            variant: "destructive", 
+            title: "이미 등록된 전화번호입니다",
+            description: "이 번호로 이미 분석을 받으셨습니다. 다른 번호를 입력하시거나 고객센터에 문의해주세요."
+          });
+        } else if (phoneCheckResult.success) {
+          // 중복이 아니면 설문 분석 진행
+          analyzeMutation.mutate(surveyData);
+        } else {
           toast({
             variant: "destructive",
             title: "확인 실패",
-            description: "전화번호 확인 중 오류가 발생했습니다. 다시 시도해주세요."
+            description: phoneCheckResult.message || "전화번호 확인 중 오류가 발생했습니다."
           });
         }
-      });
-    }
+      },
+      onError: () => {
+        toast({
+          variant: "destructive",
+          title: "확인 실패",
+          description: "전화번호 확인 중 오류가 발생했습니다. 다시 시도해주세요."
+        });
+      }
+    });
   };
 
   const handlePrev = () => {
@@ -302,244 +197,114 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   const progress = ((currentQuestion + 1) / questions.length) * 100;
 
   const renderQuestion = () => {
-    switch (question.type) {
-      case 'date':
-        return (
+    if (question.type === 'contact') {
+      return (
+        <div className="space-y-6">
           <div className="space-y-4">
             <input
               type="text"
-              maxLength={6}
-              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none text-center font-mono bg-background transition-opacity ${
+              placeholder="이름"
+              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
                 isLoading ? 'opacity-50 cursor-not-allowed' : ''
               }`}
-              placeholder={question.placeholder}
-              value={answers[question.id] || ''}
+              value={answers.name || ''}
+              onChange={(e) => {
+                if (isLoading) return;
+                handleInputChange('name', e.target.value);
+              }}
+              disabled={isLoading}
+              data-testid="input-name"
+            />
+            <input
+              type="tel"
+              placeholder="010-0000-0000"
+              maxLength={13}
+              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+                isLoading ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
+              value={answers.phone || '010-'}
+              onChange={(e) => {
+                if (isLoading) return;
+                let value = e.target.value.replace(/[^0-9]/g, '');
+                
+                if (!value.startsWith('010')) {
+                  value = '010' + value.replace(/^010/, '');
+                }
+                
+                if (value.length > 11) value = value.slice(0, 11);
+                
+                if (value.length >= 7) {
+                  value = value.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
+                } else if (value.length >= 3) {
+                  value = value.replace(/(\d{3})(\d{0,4})/, '$1-$2');
+                }
+                
+                handleInputChange('phone', value);
+              }}
+              disabled={isLoading}
+              data-testid="input-phone"
+            />
+            <input
+              type="text"
+              placeholder="생년월일 6자리 (예: 900101)"
+              maxLength={6}
+              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+                isLoading ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
+              value={answers.birthDate || ''}
               onChange={(e) => {
                 if (isLoading) return;
                 let value = e.target.value.replace(/[^0-9]/g, '');
                 if (value.length > 6) value = value.slice(0, 6);
-                handleInputChange(question.id, value);
+                handleInputChange('birthDate', value);
               }}
               disabled={isLoading}
-              data-testid={`input-${question.id}`}
+              data-testid="input-birthDate"
             />
-          </div>
-        );
-
-      case 'select':
-        return (
-          <div className="space-y-4">
             <select
               className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
                 isLoading ? 'opacity-50 cursor-not-allowed' : ''
               }`}
-              value={answers[question.id] || ''}
+              value={answers.region || ''}
               onChange={(e) => {
                 if (isLoading) return;
-                handleInputChange(question.id, e.target.value);
+                handleInputChange('region', e.target.value);
               }}
               disabled={isLoading}
-              data-testid={`select-${question.id}`}
+              data-testid="select-region"
             >
               <option value="">지역을 선택하세요</option>
-              {(question.options as string[])?.map((option: string) => (
-                <option key={option} value={option}>{option}</option>
+              {['서울', '경기', '인천', '부산', '대구', '광주', '대전', '울산',
+                '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'].map((region: string) => (
+                <option key={region} value={region}>{region}</option>
               ))}
             </select>
           </div>
-        );
-
-      case 'premium-buttons':
-        return (
-          <div className="grid grid-cols-2 gap-4">
-            {question.options?.map((option: any) => (
-              <button
-                key={option.value}
-                onClick={() => {
-                  if (isLoading) return;
-                  handleInputChange(question.id, option.value);
-                }}
-                disabled={isLoading}
-                className={`flex flex-col items-center gap-2 p-6 border-2 rounded-xl transition-all min-h-[120px] ${
-                  answers[question.id] === option.value
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-input hover:bg-muted/50'
-                } ${
-                  isLoading ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
-                data-testid={`button-${question.id}-${option.value}`}
-              >
-                <span className="text-3xl">{option.icon}</span>
-                <span className="text-lg font-medium text-center">{option.label}</span>
-              </button>
-            ))}
+          
+          <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-xl">
+            <input
+              type="checkbox"
+              id="privacy-consent"
+              checked={privacyConsent}
+              onChange={(e) => {
+                if (isLoading) return;
+                setPrivacyConsent(e.target.checked);
+              }}
+              disabled={isLoading}
+              className="w-5 h-5 text-primary rounded mt-1"
+              data-testid="checkbox-privacy-consent"
+            />
+            <label htmlFor="privacy-consent" className="text-sm text-muted-foreground leading-relaxed">
+              🔒 개인정보는 안전하게 보호됩니다
+              <br />
+              <br />
+              보험 전문가가 맞춤 분석 결과를 안내드립니다.
+            </label>
           </div>
-        );
-
-      case 'radio':
-        return (
-          <div className="space-y-4">
-            {question.options?.map((option: any) => (
-              <label 
-                key={option.value} 
-                className={`flex items-center gap-4 p-6 border-2 rounded-xl transition-all min-h-[80px] ${
-                  answers[question.id] === option.value
-                    ? 'border-primary bg-primary/10'
-                    : 'border-input hover:bg-muted/50'
-                } ${
-                  isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={question.id}
-                  value={option.value}
-                  checked={answers[question.id] === option.value}
-                  onChange={(e) => {
-                    if (isLoading) return;
-                    handleInputChange(question.id, e.target.value);
-                  }}
-                  disabled={isLoading}
-                  className="w-5 h-5 text-primary"
-                  data-testid={`radio-${question.id}-${option.value}`}
-                />
-                <span className="text-3xl">{option.icon}</span>
-                <div className="flex-1">
-                  <span className="text-xl font-medium block">{option.label}</span>
-                  {option.description && (
-                    <span className="text-sm text-muted-foreground">{option.description}</span>
-                  )}
-                </div>
-              </label>
-            ))}
-          </div>
-        );
-
-      case 'checkbox':
-        return (
-          <div className="space-y-4">
-            {question.options?.map((option: any) => (
-              <label 
-                key={option.value} 
-                className={`flex items-center gap-4 p-6 border-2 rounded-xl transition-all min-h-[80px] ${
-                  Array.isArray(answers[question.id]) && answers[question.id].includes(option.value)
-                    ? 'border-primary bg-primary/10'
-                    : 'border-input hover:bg-muted/50'
-                } ${
-                  isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  value={option.value}
-                  checked={Array.isArray(answers[question.id]) && answers[question.id].includes(option.value)}
-                  onChange={(e) => {
-                    if (isLoading) return;
-                    const currentValues = Array.isArray(answers[question.id]) ? answers[question.id] : [];
-                    if (e.target.checked) {
-                      // Handle "none" option exclusively
-                      if (option.value === 'none') {
-                        handleInputChange(question.id, ['none']);
-                      } else {
-                        // Remove "none" if selecting other options
-                        const newValues = currentValues.filter((v: string) => v !== 'none');
-                        handleInputChange(question.id, [...newValues, option.value]);
-                      }
-                    } else {
-                      handleInputChange(question.id, currentValues.filter((v: string) => v !== option.value));
-                    }
-                  }}
-                  disabled={isLoading}
-                  className="w-5 h-5 text-primary rounded"
-                  data-testid={`checkbox-${question.id}-${option.value}`}
-                />
-                <span className="text-3xl">{option.icon}</span>
-                <div className="flex-1">
-                  <span className="text-xl font-medium block">{option.label}</span>
-                  <span className="text-sm text-muted-foreground">{option.description}</span>
-                </div>
-              </label>
-            ))}
-          </div>
-        );
-
-      case 'contact':
-        return (
-          <div className="space-y-6">
-            <div className="space-y-4">
-              <input
-                type="text"
-                placeholder="이름"
-                className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
-                  isLoading ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
-                value={answers.name || ''}
-                onChange={(e) => {
-                  if (isLoading) return;
-                  handleInputChange('name', e.target.value);
-                }}
-                disabled={isLoading}
-                data-testid="input-name"
-              />
-              <input
-                type="tel"
-                placeholder="010-0000-0000"
-                maxLength={13}
-                className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
-                  isLoading ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
-                value={answers.phone || '010-'}
-                onChange={(e) => {
-                  if (isLoading) return;
-                  let value = e.target.value.replace(/[^0-9]/g, '');
-                  
-                  // 010으로 시작하지 않으면 010 강제 설정
-                  if (!value.startsWith('010')) {
-                    value = '010' + value.replace(/^010/, '');
-                  }
-                  
-                  if (value.length > 11) value = value.slice(0, 11);
-                  
-                  // 자동 하이픈 처리
-                  if (value.length >= 7) {
-                    value = value.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
-                  } else if (value.length >= 3) {
-                    value = value.replace(/(\d{3})(\d{0,4})/, '$1-$2');
-                  }
-                  
-                  handleInputChange('phone', value);
-                }}
-                disabled={isLoading}
-                data-testid="input-phone"
-              />
-            </div>
-            
-            <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-xl">
-              <input
-                type="checkbox"
-                id="privacy-consent"
-                checked={privacyConsent}
-                onChange={(e) => {
-                  if (isLoading) return;
-                  setPrivacyConsent(e.target.checked);
-                }}
-                disabled={isLoading}
-                className="w-5 h-5 text-primary rounded mt-1"
-                data-testid="checkbox-privacy-consent"
-              />
-              <label htmlFor="privacy-consent" className="text-sm text-muted-foreground leading-relaxed">
-                🔒 개인정보는 안전하게 보호됩니다
-                <br />
-                <br />
-                전문가가 업체와 견적 결과를 안내드릴 예정입니다.
-              </label>
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
+        </div>
+      );
     }
+    return null;
   };
 
   return (

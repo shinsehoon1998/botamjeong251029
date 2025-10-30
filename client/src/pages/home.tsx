@@ -45,15 +45,15 @@ export default function Home() {
               justifyContent: 'center',
               fontSize: '1.5rem'
             }}>
-              🕵️
+              💡
             </div>
-            <span>보탐정</span>
+            <span>보멘토</span>
           </div>
           <nav>
             <span style={{
               color: 'var(--gray-medium)',
               fontSize: '0.9rem'
-            }}>AI 보험 탐정 서비스</span>
+            }}>보험료 절감 & 보장 최적화</span>
           </nav>
         </div>
       </header>
