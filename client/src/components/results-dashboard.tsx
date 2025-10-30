@@ -20,7 +20,7 @@ export default function ResultsDashboard({ analysisResult, surveyData }: Results
   const ageGroupLabel = age < 30 ? '20대' : age < 40 ? '30대' : age < 50 ? '40대' : age < 60 ? '50대' : '60대 이상';
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 md:py-12 px-4 md:px-6">
+    <div className="min-h-screen bg-slate-50 pt-24 pb-8 md:pt-28 md:pb-12 px-4 md:px-6">
       <div className="max-w-3xl mx-auto">
         {/* 완료 헤더 */}
         <div className="text-center mb-8 md:mb-12">
