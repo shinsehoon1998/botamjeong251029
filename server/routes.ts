@@ -450,8 +450,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Calculate analysis
       const ageGroup = calculateAgeGroup(validatedData.birthDate);
-      const genderKey = (validatedData.gender || 'male') as 'male' | 'female';
-      const peerData = insuranceData[genderKey][ageGroup as keyof typeof insuranceData.male];
+      // gender가 'male' 또는 'female'이 아니면 기본값 'male' 사용
+      const genderKey = (validatedData.gender === 'male' || validatedData.gender === 'female') 
+        ? validatedData.gender 
+        : 'male';
+      
+      // 안전하게 peerData 가져오기
+      const peerData = insuranceData[genderKey]?.[ageGroup as keyof typeof insuranceData.male];
+      
+      if (!peerData) {
+        console.error(`No peer data found for gender: ${genderKey}, age group: ${ageGroup}`);
+        throw new Error(`연령대 정보를 찾을 수 없습니다. (연령대: ${ageGroup})`);
+      }
+      
       const regionAdj = regionFactor[validatedData.region as keyof typeof regionFactor] || 1.0;
       
       const adjustedAvg = Math.round(peerData.avg * regionAdj);
