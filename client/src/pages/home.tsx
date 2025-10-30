@@ -59,6 +59,25 @@ export default function Home() {
       </header>
 
       <HeroSection onStartSurvey={startSurvey} />
+
+      {/* 하단 고정 CTA 버튼 */}
+      <div 
+        className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 shadow-2xl safe-area-inset"
+        data-testid="fixed-cta-bar"
+      >
+        <div className="max-w-4xl mx-auto px-4 py-4">
+          <button
+            onClick={startSurvey}
+            data-testid="button-fixed-cta"
+            className="w-full bg-primary text-white px-8 py-4 text-lg md:text-xl font-black rounded-full shadow-xl hover:bg-primary/90 hover:scale-[1.02] active:scale-95 transition-all duration-300"
+          >
+            <span className="flex items-center justify-center gap-2">
+              <span>무료 보장분석 시작하기</span>
+              <span className="text-2xl">→</span>
+            </span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
