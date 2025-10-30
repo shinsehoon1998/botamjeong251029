@@ -146,21 +146,6 @@ export default function Home() {
               ↑ 2배 증가
             </div>
           </div>
-
-          {/* 핵심 메시지 */}
-          <div className="text-center">
-            <div className="inline-flex flex-col md:flex-row items-center gap-4 bg-gradient-to-r from-primary/10 to-accent/10 px-8 py-6 rounded-2xl shadow-lg border-2 border-primary/20">
-              <div className="flex items-center gap-2">
-                <span className="text-3xl md:text-4xl font-black text-secondary">월 14만원</span>
-                <span className="text-lg text-slate-700 font-bold">절감</span>
-              </div>
-              <div className="hidden md:block w-px h-12 bg-slate-300"></div>
-              <div className="flex items-center gap-2">
-                <span className="text-3xl md:text-4xl font-black text-accent">보장 2배</span>
-                <span className="text-lg text-slate-700 font-bold">확대</span>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
