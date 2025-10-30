@@ -10,11 +10,22 @@ interface SurveyContainerProps {
 
 const questions = [
   {
+    id: 'birthDate',
+    title: '생년월일을 입력해주세요',
+    subtitle: '정확한 연령대별 분석을 위해 필요합니다',
+    type: 'birthDate'
+  },
+  {
+    id: 'region',
+    title: '거주 지역을 선택해주세요',
+    subtitle: '지역별 보험료 비교 분석을 제공합니다',
+    type: 'region'
+  },
+  {
     id: 'contact',
-    title: '보장분석을 위한 기본 정보를 입력해주세요',
-    subtitle: '간단한 정보만 입력하시면 전문가가 맞춤 분석을 제공합니다',
-    type: 'contact',
-    fields: ['name', 'phone', 'birthDate', 'region']
+    title: '연락처 정보를 입력해주세요',
+    subtitle: '분석 결과를 안내드리기 위해 필요합니다',
+    type: 'contact'
   }
 ];
 
@@ -94,12 +105,36 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   const validateCurrentQuestion = () => {
     const question = questions[currentQuestion];
 
+    if (question.type === 'birthDate') {
+      if (!answers.birthDate || answers.birthDate.length !== 6) {
+        toast({
+          variant: "destructive",
+          title: "생년월일 확인",
+          description: "생년월일 6자리를 입력해주세요. (예: 900101)"
+        });
+        return false;
+      }
+      return true;
+    }
+
+    if (question.type === 'region') {
+      if (!answers.region) {
+        toast({
+          variant: "destructive",
+          title: "지역 선택",
+          description: "거주 지역을 선택해주세요."
+        });
+        return false;
+      }
+      return true;
+    }
+
     if (question.type === 'contact') {
-      if (!answers.name || !answers.phone || !answers.birthDate || !answers.region) {
+      if (!answers.name || !answers.phone) {
         toast({
           variant: "destructive",
           title: "입력 필요",
-          description: "모든 항목을 입력해주세요."
+          description: "이름과 전화번호를 모두 입력해주세요."
         });
         return false;
       }
@@ -111,16 +146,6 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
           variant: "destructive",
           title: "전화번호 확인",
           description: "전화번호는 11자리여야 합니다. (예: 010-1234-5678)"
-        });
-        return false;
-      }
-      
-      // 생년월일 6자리 검증
-      if (answers.birthDate.length !== 6) {
-        toast({
-          variant: "destructive",
-          title: "생년월일 확인",
-          description: "생년월일 6자리를 입력해주세요. (예: 900101)"
         });
         return false;
       }
@@ -144,7 +169,13 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
       return;
     }
 
-    // Since we only have one question, submit directly
+    // If not last question, go to next
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(prev => prev + 1);
+      return;
+    }
+
+    // Last question - submit
     const surveyData = {
       name: answers.name || '',
       phone: answers.phone || '',
@@ -197,14 +228,63 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   const progress = ((currentQuestion + 1) / questions.length) * 100;
 
   const renderQuestion = () => {
+    if (question.type === 'birthDate') {
+      return (
+        <div className="space-y-6 text-center">
+          <input
+            type="text"
+            placeholder="생년월일 6자리 (예: 900101)"
+            maxLength={6}
+            className={`w-full max-w-md mx-auto p-6 border-2 border-input rounded-xl text-xl text-center focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+              isLoading ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+            value={answers.birthDate || ''}
+            onChange={(e) => {
+              if (isLoading) return;
+              let value = e.target.value.replace(/[^0-9]/g, '');
+              if (value.length > 6) value = value.slice(0, 6);
+              handleInputChange('birthDate', value);
+            }}
+            disabled={isLoading}
+            data-testid="input-birthDate"
+          />
+        </div>
+      );
+    }
+
+    if (question.type === 'region') {
+      return (
+        <div className="space-y-6 text-center">
+          <select
+            className={`w-full max-w-md mx-auto p-6 border-2 border-input rounded-xl text-xl text-center focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+              isLoading ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+            value={answers.region || ''}
+            onChange={(e) => {
+              if (isLoading) return;
+              handleInputChange('region', e.target.value);
+            }}
+            disabled={isLoading}
+            data-testid="select-region"
+          >
+            <option value="">지역을 선택하세요</option>
+            {['서울', '경기', '인천', '부산', '대구', '광주', '대전', '울산',
+              '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'].map((region: string) => (
+              <option key={region} value={region}>{region}</option>
+            ))}
+          </select>
+        </div>
+      );
+    }
+
     if (question.type === 'contact') {
       return (
-        <div className="space-y-6">
+        <div className="space-y-6 text-center">
           <div className="space-y-4">
             <input
               type="text"
               placeholder="이름"
-              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+              className={`w-full max-w-md mx-auto p-6 border-2 border-input rounded-xl text-xl text-center focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
                 isLoading ? 'opacity-50 cursor-not-allowed' : ''
               }`}
               value={answers.name || ''}
@@ -219,7 +299,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
               type="tel"
               placeholder="010-0000-0000"
               maxLength={13}
-              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
+              className={`w-full max-w-md mx-auto p-6 border-2 border-input rounded-xl text-xl text-center focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
                 isLoading ? 'opacity-50 cursor-not-allowed' : ''
               }`}
               value={answers.phone || '010-'}
@@ -244,44 +324,9 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
               disabled={isLoading}
               data-testid="input-phone"
             />
-            <input
-              type="text"
-              placeholder="생년월일 6자리 (예: 900101)"
-              maxLength={6}
-              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
-                isLoading ? 'opacity-50 cursor-not-allowed' : ''
-              }`}
-              value={answers.birthDate || ''}
-              onChange={(e) => {
-                if (isLoading) return;
-                let value = e.target.value.replace(/[^0-9]/g, '');
-                if (value.length > 6) value = value.slice(0, 6);
-                handleInputChange('birthDate', value);
-              }}
-              disabled={isLoading}
-              data-testid="input-birthDate"
-            />
-            <select
-              className={`w-full p-6 border-2 border-input rounded-xl text-xl focus:ring-2 focus:ring-ring outline-none bg-background transition-opacity ${
-                isLoading ? 'opacity-50 cursor-not-allowed' : ''
-              }`}
-              value={answers.region || ''}
-              onChange={(e) => {
-                if (isLoading) return;
-                handleInputChange('region', e.target.value);
-              }}
-              disabled={isLoading}
-              data-testid="select-region"
-            >
-              <option value="">지역을 선택하세요</option>
-              {['서울', '경기', '인천', '부산', '대구', '광주', '대전', '울산',
-                '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'].map((region: string) => (
-                <option key={region} value={region}>{region}</option>
-              ))}
-            </select>
           </div>
           
-          <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-xl">
+          <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-xl max-w-md mx-auto text-left">
             <input
               type="checkbox"
               id="privacy-consent"
@@ -360,7 +405,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
 
         {/* Question Container */}
         <div className="bg-card p-8 rounded-2xl shadow-lg mb-6">
-          <div className="mb-8">
+          <div className="mb-8 text-center">
             <h3 className="text-2xl font-bold mb-2" data-testid={`text-question-title-${question.id}`}>
               {question.title}
             </h3>
