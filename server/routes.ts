@@ -450,7 +450,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Calculate analysis
       const ageGroup = calculateAgeGroup(validatedData.birthDate);
-      const genderKey = validatedData.gender as 'male' | 'female';
+      const genderKey = (validatedData.gender || 'male') as 'male' | 'female';
       const peerData = insuranceData[genderKey][ageGroup as keyof typeof insuranceData.male];
       const regionAdj = regionFactor[validatedData.region as keyof typeof regionFactor] || 1.0;
       

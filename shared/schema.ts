@@ -12,7 +12,7 @@ export const users = pgTable("users", {
 export const surveyResponses = pgTable("survey_responses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   birthDate: text("birth_date").notNull(),
-  gender: text("gender").notNull(),
+  gender: text("gender"),
   region: text("region").notNull(),
   premium: integer("premium").notNull(),
   insuranceTypes: jsonb("insurance_types").notNull(),
