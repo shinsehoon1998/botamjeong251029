@@ -58,9 +58,9 @@ export default function SurveyPage() {
               justifyContent: 'center',
               fontSize: '1.5rem'
             }}>
-              🕵️
+              💼
             </div>
-            <span>보탐정</span>
+            <span>보멘토</span>
           </button>
           <nav>
             <span style={{
