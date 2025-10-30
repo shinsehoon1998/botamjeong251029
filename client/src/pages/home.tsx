@@ -73,60 +73,91 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Before & After 비교 카드 */}
-          <div className="grid md:grid-cols-2 gap-8 mb-12">
-            {/* Before */}
-            <div className="bg-white p-8 rounded-3xl shadow-xl border-2 border-slate-200 relative overflow-hidden">
-              <div className="absolute top-4 right-4 bg-slate-500 text-white px-4 py-1 rounded-full text-sm font-bold">
-                Before
-              </div>
-              <div className="mt-8">
-                <div className="mb-8">
-                  <div className="text-slate-500 text-sm font-medium mb-2">월 보험료</div>
-                  <div className="text-4xl md:text-5xl font-black text-slate-700">34만원</div>
+          {/* 보험료 비교 */}
+          <div className="bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-slate-200 mb-8">
+            <h3 className="text-xl md:text-2xl font-bold text-slate-800 mb-8 text-center">
+              💰 월 보험료 변화
+            </h3>
+            <div className="flex items-center justify-between gap-4 md:gap-8 mb-4">
+              {/* Before */}
+              <div className="flex-1 text-center">
+                <div className="text-sm text-slate-500 font-medium mb-2">Before</div>
+                <div className="text-3xl md:text-5xl font-black text-slate-700 mb-4">34만원</div>
+                <div className="h-16 md:h-24 bg-slate-300 rounded-lg relative overflow-hidden">
+                  <div className="absolute bottom-0 left-0 right-0 bg-slate-500 h-full"></div>
                 </div>
-                <div>
-                  <div className="text-slate-500 text-sm font-medium mb-2">보장 항목</div>
-                  <div className="text-4xl md:text-5xl font-black text-slate-700">8개</div>
+              </div>
+
+              {/* 화살표 */}
+              <div className="flex flex-col items-center gap-2">
+                <div className="text-4xl md:text-5xl">→</div>
+                <div className="bg-secondary text-white px-4 py-2 rounded-full font-black text-sm md:text-base whitespace-nowrap">
+                  -14만원
+                </div>
+              </div>
+
+              {/* After */}
+              <div className="flex-1 text-center">
+                <div className="text-sm text-primary font-medium mb-2">After</div>
+                <div className="text-3xl md:text-5xl font-black text-primary mb-4">20만원</div>
+                <div className="h-16 md:h-24 bg-blue-100 rounded-lg relative overflow-hidden">
+                  <div className="absolute bottom-0 left-0 right-0 bg-primary h-[59%]"></div>
                 </div>
               </div>
             </div>
+            <div className="text-center text-sm text-slate-500 font-medium mt-4">
+              ↓ 약 41% 절감
+            </div>
+          </div>
 
-            {/* After */}
-            <div className="bg-gradient-to-br from-primary to-primary/80 p-8 rounded-3xl shadow-2xl border-2 border-primary relative overflow-hidden">
-              <div className="absolute top-4 right-4 bg-accent text-white px-4 py-1 rounded-full text-sm font-bold">
-                After
-              </div>
-              <div className="mt-8">
-                <div className="mb-8">
-                  <div className="text-white/80 text-sm font-medium mb-2">월 보험료</div>
-                  <div className="text-4xl md:text-5xl font-black text-white flex items-center gap-3">
-                    20만원
-                    <span className="text-xl bg-secondary text-white px-3 py-1 rounded-full">-14만원</span>
-                  </div>
-                </div>
-                <div>
-                  <div className="text-white/80 text-sm font-medium mb-2">보장 항목</div>
-                  <div className="text-4xl md:text-5xl font-black text-white flex items-center gap-3">
-                    16개
-                    <span className="text-xl bg-accent text-white px-3 py-1 rounded-full">2배 ↑</span>
-                  </div>
+          {/* 보장 항목 비교 */}
+          <div className="bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-slate-200 mb-12">
+            <h3 className="text-xl md:text-2xl font-bold text-slate-800 mb-8 text-center">
+              🛡️ 보장 항목 변화
+            </h3>
+            <div className="flex items-center justify-between gap-4 md:gap-8 mb-4">
+              {/* Before */}
+              <div className="flex-1 text-center">
+                <div className="text-sm text-slate-500 font-medium mb-2">Before</div>
+                <div className="text-3xl md:text-5xl font-black text-slate-700 mb-4">8개</div>
+                <div className="h-16 md:h-24 bg-slate-300 rounded-lg relative overflow-hidden">
+                  <div className="absolute bottom-0 left-0 right-0 bg-slate-500 h-full"></div>
                 </div>
               </div>
+
+              {/* 화살표 */}
+              <div className="flex flex-col items-center gap-2">
+                <div className="text-4xl md:text-5xl">→</div>
+                <div className="bg-accent text-white px-4 py-2 rounded-full font-black text-sm md:text-base whitespace-nowrap">
+                  +8개
+                </div>
+              </div>
+
+              {/* After */}
+              <div className="flex-1 text-center">
+                <div className="text-sm text-accent font-medium mb-2">After</div>
+                <div className="text-3xl md:text-5xl font-black text-accent mb-4">16개</div>
+                <div className="h-16 md:h-24 bg-green-100 rounded-lg relative overflow-hidden">
+                  <div className="absolute bottom-0 left-0 right-0 bg-accent h-full"></div>
+                </div>
+              </div>
+            </div>
+            <div className="text-center text-sm text-slate-500 font-medium mt-4">
+              ↑ 2배 증가
             </div>
           </div>
 
           {/* 핵심 메시지 */}
           <div className="text-center">
-            <div className="inline-flex items-center gap-4 bg-white px-8 py-6 rounded-2xl shadow-lg border border-slate-200">
+            <div className="inline-flex flex-col md:flex-row items-center gap-4 bg-gradient-to-r from-primary/10 to-accent/10 px-8 py-6 rounded-2xl shadow-lg border-2 border-primary/20">
               <div className="flex items-center gap-2">
-                <span className="text-3xl font-black text-secondary">월 14만원</span>
-                <span className="text-lg text-slate-600 font-medium">절감</span>
+                <span className="text-3xl md:text-4xl font-black text-secondary">월 14만원</span>
+                <span className="text-lg text-slate-700 font-bold">절감</span>
               </div>
-              <div className="w-px h-12 bg-slate-300"></div>
+              <div className="hidden md:block w-px h-12 bg-slate-300"></div>
               <div className="flex items-center gap-2">
-                <span className="text-3xl font-black text-accent">보장 항목</span>
-                <span className="text-lg text-slate-600 font-medium">2배 확대</span>
+                <span className="text-3xl md:text-4xl font-black text-accent">보장 2배</span>
+                <span className="text-lg text-slate-700 font-bold">확대</span>
               </div>
             </div>
           </div>
