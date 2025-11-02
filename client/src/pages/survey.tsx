@@ -66,7 +66,7 @@ export default function SurveyPage() {
             <span style={{
               color: 'var(--gray-medium)',
               fontSize: '0.9rem'
-            }}>AI 보험 진단 서비스</span>
+            }}>보험료 절감 & 보장 최적화</span>
           </nav>
         </div>
       </header>

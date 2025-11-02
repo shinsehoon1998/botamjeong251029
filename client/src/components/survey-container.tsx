@@ -353,7 +353,7 @@ export default function SurveyContainer({ onComplete }: SurveyContainerProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-4 px-4 relative">
+    <div className="min-h-screen bg-slate-50 pt-24 pb-4 px-4 relative">
       {/* 로딩 오버레이 */}
       {analyzeMutation.isPending && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" data-testid="loading-overlay">
