@@ -148,12 +148,21 @@ export default function Home() {
         <div className="max-w-5xl mx-auto">
           {/* 타이틀 */}
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-black text-slate-800 mb-4">
+            <h2 className="text-3xl md:text-4xl font-black text-slate-800 mb-6">
               보험을 다시 점검한 후<br className="md:hidden" /> 이런 변화가 있었어요!
             </h2>
-            <p className="text-lg md:text-xl text-slate-600 font-medium">
-              보장은 늘리고, 보험료는 낮춰드렸습니다.
-            </p>
+            <div className={`inline-block transition-all duration-1000 ${
+              isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+            }`}>
+              <div className="bg-gradient-to-r from-primary via-accent to-secondary text-white px-6 md:px-10 py-5 md:py-6 rounded-2xl shadow-2xl border-4 border-white relative overflow-hidden">
+                <div className="absolute inset-0 bg-white/10 animate-pulse"></div>
+                <p className="text-2xl md:text-3xl lg:text-4xl font-black relative z-10 leading-tight">
+                  보장은 늘리고,<br className="md:hidden" /> 보험료는 낮춰드렸습니다
+                </p>
+                <div className="absolute -top-2 -right-2 w-16 h-16 bg-white/20 rounded-full blur-xl"></div>
+                <div className="absolute -bottom-2 -left-2 w-20 h-20 bg-white/20 rounded-full blur-xl"></div>
+              </div>
+            </div>
           </div>
 
           {/* 보험료 비교 */}
