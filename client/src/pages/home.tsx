@@ -159,7 +159,13 @@ export default function Home() {
             }`}>
               <div className="bg-gradient-to-r from-primary via-accent to-secondary text-white px-6 md:px-10 py-5 md:py-6 rounded-2xl shadow-2xl border-4 border-white relative overflow-hidden">
                 <div className="absolute inset-0 bg-white/10 animate-pulse"></div>
-                <p className="text-2xl md:text-3xl lg:text-4xl font-black relative z-10 leading-tight">
+                <p 
+                  className="text-2xl md:text-3xl lg:text-4xl font-black relative z-10 leading-tight"
+                  style={{
+                    WebkitTextStroke: '5px black',
+                    paintOrder: 'stroke fill'
+                  }}
+                >
                   보장은 늘리고,<br className="md:hidden" /> 보험료는 낮춰드렸습니다
                 </p>
                 <div className="absolute -top-2 -right-2 w-16 h-16 bg-white/20 rounded-full blur-xl"></div>
