@@ -30,10 +30,10 @@ export default function HeroSection({ onStartSurvey }: HeroSectionProps) {
       {/* 타이틀 */}
       <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-slate-800 mb-8 leading-tight md:leading-tight lg:leading-tight max-w-4xl mx-auto">
         <span className="block mb-2">불필요한 보험료는 줄이고</span>
-        <span className="block mb-2">꼭 필요한 보장은</span>
+        <span className="block mb-2">꼭 필요한 보장만!</span>
         <span className="block">
           <span className="hero-highlight text-primary font-black">
-            최신 트렌드에 맞게!
+            지금, 바로 정리해요.
           </span>
         </span>
       </h1>

@@ -1,6 +1,9 @@
 import { useLocation } from "wouter";
 import { useState, useEffect, useRef } from "react";
 import HeroSection from "@/components/hero-section";
+import profileImage1 from "@assets/generated_images/Korean_woman_40s_professional_a30fc4f3.png";
+import profileImage2 from "@assets/generated_images/Korean_woman_30s_professional_38ccc5c6.png";
+import profileImage3 from "@assets/generated_images/Korean_man_40s_professional_3cc69468.png";
 
 export default function Home() {
   const [, navigate] = useLocation();
@@ -300,9 +303,11 @@ export default function Home() {
                 "10년 넘게 가입한 보험인데 중복 특약이 이렇게 많은 줄 몰랐어요. 월 12만원이나 절감됐습니다!"
               </p>
               <div className="flex items-center gap-2">
-                <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center">
-                  <span className="font-bold text-primary">김</span>
-                </div>
+                <img 
+                  src={profileImage1} 
+                  alt="김*영 님" 
+                  className="w-12 h-12 rounded-full object-cover border-2 border-primary/20"
+                />
                 <div>
                   <div className="font-bold text-slate-800">김*영 님</div>
                   <div className="text-xs text-slate-500">서울 강남구, 42세</div>
@@ -324,9 +329,11 @@ export default function Home() {
                 "보장은 더 좋아지고 보험료는 줄었어요. 전문가 상담도 친절하고 정확해서 만족합니다."
               </p>
               <div className="flex items-center gap-2">
-                <div className="w-10 h-10 bg-accent/20 rounded-full flex items-center justify-center">
-                  <span className="font-bold text-accent">이</span>
-                </div>
+                <img 
+                  src={profileImage2} 
+                  alt="이*수 님" 
+                  className="w-12 h-12 rounded-full object-cover border-2 border-accent/20"
+                />
                 <div>
                   <div className="font-bold text-slate-800">이*수 님</div>
                   <div className="text-xs text-slate-500">경기 수원시, 38세</div>
@@ -348,9 +355,11 @@ export default function Home() {
                 "3분이면 끝나는 간단한 진단으로 연 180만원을 절약할 수 있었습니다. 강력 추천!"
               </p>
               <div className="flex items-center gap-2">
-                <div className="w-10 h-10 bg-secondary/20 rounded-full flex items-center justify-center">
-                  <span className="font-bold text-secondary">박</span>
-                </div>
+                <img 
+                  src={profileImage3} 
+                  alt="박*민 님" 
+                  className="w-12 h-12 rounded-full object-cover border-2 border-secondary/20"
+                />
                 <div>
                   <div className="font-bold text-slate-800">박*민 님</div>
                   <div className="text-xs text-slate-500">부산 해운대구, 45세</div>
